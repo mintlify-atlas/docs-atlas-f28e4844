@@ -1,0 +1,395 @@
+---
+title: LazyImage
+description: Optimized image component with lazy loading, preload support, and smooth fade-in transitions
+---
+
+## Overview
+
+LazyImage is an enhanced image component that provides lazy loading capabilities with optional preloading for critical images. It includes smooth fade-in transitions and automatic loading state management.
+
+### Key Features
+
+- **Lazy Loading**: Defers loading of off-screen images
+- **Preload Support**: Optional eager loading for above-the-fold images
+- **Smooth Transitions**: Fade-in effect when image loads
+- **Loading States**: Automatic className updates based on load status
+- **Async Decoding**: Non-blocking image decoding
+- **TypeScript Support**: Full type safety with HTML image attributes
+
+## Component Props
+
+Location: `common/LazyImage.tsx:3-7`
+
+```typescript
+interface LazyImageProps extends React.ImgHTMLAttributes<HTMLImageElement> {
+  src: string;
+  alt: string;
+  preload?: boolean;
+}
+```
+
+<ParamField path="src" type="string" required>
+  Image source URL. Can be a relative path or absolute URL.
+</ParamField>
+
+<ParamField path="alt" type="string" required>
+  Alternative text for the image. Required for accessibility.
+</ParamField>
+
+<ParamField path="preload" type="boolean" default={false}>
+  If true, preloads the image and uses eager loading. Use for critical above-the-fold images.
+</ParamField>
+
+<ParamField path="className" type="string">
+  Additional CSS classes. The component automatically adds 'loading' or 'loaded' classes.
+</ParamField>
+
+<ParamField path="style" type="React.CSSProperties">
+  Additional inline styles. The component merges these with built-in transition styles.
+</ParamField>
+
+<ParamField path="...restProps" type="React.ImgHTMLAttributes<HTMLImageElement>">
+  All standard HTML image attributes are supported (width, height, onClick, etc.)
+</ParamField>
+
+## Preload Mechanism
+
+Location: `common/LazyImage.tsx:19-30`
+
+```typescript
+useEffect(() => {
+  if (preload && src) {
+    const link = document.createElement('link');
+    link.rel = 'preload';
+    link.as = 'image';
+    link.href = src;
+    document.head.appendChild(link);
+    return () => {
+      document.head.removeChild(link);
+    };
+  }
+}, [preload, src]);
+```
+
+### How It Works
+
+1. Creates a `<link rel="preload">` tag in document head
+2. Browser prioritizes loading this image
+3. Cleanup removes the preload link when component unmounts
+4. Only activates when `preload={true}`
+
+## Loading States
+
+Location: `common/LazyImage.tsx:17-18`
+
+```typescript
+const [isLoaded, setIsLoaded] = useState(false);
+```
+
+### Automatic Class Management
+
+Location: `common/LazyImage.tsx:38`
+
+```typescript
+className={`${className} ${isLoaded ? 'loaded' : 'loading'}`}
+```
+
+The component adds:
+- `.loading` class - While image is loading
+- `.loaded` class - After image loads
+
+## Fade-In Transition
+
+Location: `common/LazyImage.tsx:40-44`
+
+```typescript
+style={{
+  transition: 'opacity 0.3s ease-out',
+  opacity: isLoaded ? 1 : 0,
+  ...style,
+}}
+```
+
+### Transition Details
+
+- **Duration**: 0.3 seconds
+- **Timing**: Ease-out curve
+- **Property**: Opacity (0 → 1)
+- **Custom Styles**: User styles merged via spread operator
+
+## Image Attributes
+
+Location: `common/LazyImage.tsx:33-46`
+
+```tsx
+<img
+  src={src}
+  alt={alt}
+  loading={preload ? 'eager' : 'lazy'}
+  decoding="async"
+  className={`${className} ${isLoaded ? 'loaded' : 'loading'}`}
+  onLoad={() => setIsLoaded(true)}
+  style={{
+    transition: 'opacity 0.3s ease-out',
+    opacity: isLoaded ? 1 : 0,
+    ...style,
+  }}
+  {...restProps}
+/>
+```
+
+### Key Attributes
+
+| Attribute | Value | Purpose |
+|-----------|-------|----------|
+| `loading` | `eager` or `lazy` | Controls loading strategy |
+| `decoding` | `async` | Non-blocking image decode |
+| `onLoad` | Sets `isLoaded=true` | Triggers fade-in transition |
+
+## Usage Examples
+
+### Basic Lazy Loading
+
+```tsx
+import LazyImage from './components/common/LazyImage';
+
+function Gallery() {
+  return (
+    <div className="gallery">
+      <LazyImage
+        src="/images/photo1.jpg"
+        alt="Beautiful landscape in Tenerife"
+      />
+      <LazyImage
+        src="/images/photo2.jpg"
+        alt="Historic building"
+      />
+    </div>
+  );
+}
+```
+
+### Critical Image with Preload
+
+```tsx
+import LazyImage from './components/common/LazyImage';
+
+function Hero() {
+  return (
+    <header className="hero">
+      <LazyImage
+        src="/images/hero-banner.jpg"
+        alt="Welcome to GeoLearn Tenerife"
+        preload={true}
+        className="hero-image"
+      />
+    </header>
+  );
+}
+```
+
+### With Custom Styles
+
+```tsx
+import LazyImage from './components/common/LazyImage';
+
+function Card() {
+  return (
+    <div className="card">
+      <LazyImage
+        src="/images/thumbnail.jpg"
+        alt="Card thumbnail"
+        style={{
+          borderRadius: '8px',
+          objectFit: 'cover',
+        }}
+        width={300}
+        height={200}
+      />
+    </div>
+  );
+}
+```
+
+### Responsive Image
+
+```tsx
+import LazyImage from './components/common/LazyImage';
+
+function ResponsiveImage() {
+  return (
+    <LazyImage
+      src="/images/responsive.jpg"
+      alt="Responsive image"
+      className="responsive-img"
+      style={{
+        width: '100%',
+        height: 'auto',
+      }}
+    />
+  );
+}
+```
+
+### Grid of Images
+
+```tsx
+import LazyImage from './components/common/LazyImage';
+
+function ImageGrid({ images }) {
+  return (
+    <div className="image-grid">
+      {images.map((img, index) => (
+        <LazyImage
+          key={img.id}
+          src={img.url}
+          alt={img.description}
+          preload={index < 3} // Preload first 3 images
+          className="grid-item"
+        />
+      ))}
+    </div>
+  );
+}
+```
+
+### With Click Handler
+
+```tsx
+import LazyImage from './components/common/LazyImage';
+import { useState } from 'react';
+
+function Lightbox() {
+  const [selectedImage, setSelectedImage] = useState(null);
+
+  return (
+    <>
+      <LazyImage
+        src="/images/thumbnail.jpg"
+        alt="Click to enlarge"
+        onClick={() => setSelectedImage('/images/full-size.jpg')}
+        style={{ cursor: 'pointer' }}
+      />
+      
+      {selectedImage && (
+        <div className="lightbox">
+          <LazyImage
+            src={selectedImage}
+            alt="Full size image"
+            preload={true}
+          />
+        </div>
+      )}
+    </>
+  );
+}
+```
+
+## CSS Styling Examples
+
+### Fade-In with Scale
+
+```css
+.lazy-image {
+  transition: opacity 0.3s ease-out, transform 0.3s ease-out;
+  transform: scale(0.95);
+  opacity: 0;
+}
+
+.lazy-image.loaded {
+  transform: scale(1);
+  opacity: 1;
+}
+```
+
+### Blur-to-Clear Effect
+
+```css
+.lazy-image {
+  transition: opacity 0.3s ease-out, filter 0.3s ease-out;
+  filter: blur(10px);
+  opacity: 0;
+}
+
+.lazy-image.loaded {
+  filter: blur(0);
+  opacity: 1;
+}
+```
+
+### Loading Skeleton
+
+```css
+.lazy-image.loading {
+  background: linear-gradient(
+    90deg,
+    #f0f0f0 25%,
+    #e0e0e0 50%,
+    #f0f0f0 75%
+  );
+  background-size: 200% 100%;
+  animation: loading 1.5s infinite;
+}
+
+@keyframes loading {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+```
+
+## Performance Best Practices
+
+### When to Use `preload={true}`
+
+✅ **Use for:**
+- Hero images above the fold
+- Logo or branding images
+- Critical UI elements visible on page load
+- First 1-3 images in a gallery
+
+❌ **Don't use for:**
+- Images below the fold
+- Images in long lists or grids
+- Background or decorative images
+- Images that may not be viewed
+
+### Optimizing Image Loading
+
+```tsx
+import LazyImage from './components/common/LazyImage';
+
+function OptimizedGallery({ images }) {
+  return (
+    <div className="gallery">
+      {images.map((img, index) => (
+        <LazyImage
+          key={img.id}
+          src={img.url}
+          alt={img.alt}
+          preload={index === 0} // Only first image
+          loading={index < 5 ? 'eager' : 'lazy'} // First 5 eager
+          width={400}
+          height={300}
+        />
+      ))}
+    </div>
+  );
+}
+```
+
+## Browser Support
+
+- **Lazy Loading**: Supported in modern browsers (Chrome 76+, Firefox 75+, Safari 15.4+)
+- **Preload**: Widely supported
+- **Async Decoding**: Supported in all modern browsers
+
+### Fallback for Older Browsers
+
+The component gracefully degrades:
+- Browsers without lazy loading support load images immediately
+- Transition effects work in all browsers supporting CSS transitions
+
+## Dependencies
+
+- `react` - Core library (useState, useEffect)
+- No external dependencies - uses native browser features

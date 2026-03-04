@@ -1,0 +1,316 @@
+---
+title: Form (Search)
+description: Main search form component with GPS integration for finding educational and cultural centers in Tenerife
+---
+
+## Overview
+
+The Form component provides the primary search interface for GeoLearn Tenerife. It includes a text search input, GPS location button, search suggestions, and intelligent navigation based on user input.
+
+### Key Features
+
+- **Text Search**: Free-text search for centers and institutions
+- **GPS Integration**: Find centers near user's current location
+- **Search Suggestions**: Quick-access buttons for common searches
+- **Input Validation**: Minimum character requirements
+- **Network Status**: Connectivity checks before navigation
+- **Smart Navigation**: Adapts URL based on search type
+
+## Component Props
+
+Location: `home/Form.tsx:11-13`
+
+```typescript
+interface FormProps {
+  onSearch?: (query: string) => void;
+}
+```
+
+<ParamField path="onSearch" type="(query: string) => void">
+  Optional callback function invoked when a search is performed. Receives the search query as a parameter.
+</ParamField>
+
+## State Management
+
+Location: `home/Form.tsx:18-21`
+
+<ParamField path="query" type="string">
+  Current search input value
+</ParamField>
+
+<ParamField path="errorMessage" type="string | null">
+  Error message to display in toast notification
+</ParamField>
+
+<ParamField path="isLoadingLocation" type="boolean">
+  Shows loading state while fetching GPS coordinates
+</ParamField>
+
+## Search Suggestions
+
+Location: `home/Form.tsx:15`
+
+```typescript
+const SUGGESTIONS = ['Colegios', 'Bibliotecas', 'Facultades', 'Museos', 'Institutos'];
+```
+
+Predefined search terms for quick access to common queries.
+
+## Navigation Logic
+
+Location: `home/Form.tsx:29-48`
+
+```typescript
+const handleNavigation = async (text: string) => {
+  const trimmed = text.trim();
+
+  const status = await Network.getStatus();
+  if (!status.connected) {
+    setErrorMessage("Sin conexión a Internet. El mapa requiere acceso a la red.");
+    setTimeout(() => setErrorMessage(null), 3000);
+    return;
+  }
+
+  if (trimmed) {
+    navigate(`/mapa?busqueda=${encodeURIComponent(trimmed)}`);
+  } else {
+    navigate('/mapa');
+  }
+
+  if (onSearch) {
+    onSearch(trimmed);
+  }
+};
+```
+
+### Navigation Flow
+
+1. **Network Check**: Validates internet connectivity
+2. **URL Construction**:
+   - With query: `/mapa?busqueda=<query>`
+   - Without query: `/mapa` (shows all centers)
+3. **Callback**: Invokes `onSearch` prop if provided
+
+## Form Submission
+
+Location: `home/Form.tsx:50-59`
+
+```typescript
+const handleFormSubmit = (e: React.FormEvent) => {
+  e.preventDefault();
+  const trimmed = query.trim();
+  if (trimmed && trimmed.length < 3) {
+    setErrorMessage("Introduce al menos 3 caracteres para buscar");
+    setTimeout(() => setErrorMessage(null), 3000);
+    return;
+  }
+  handleNavigation(query);
+};
+```
+
+### Validation Rules
+
+- **Minimum Length**: 3 characters required for text search
+- **Empty Search**: Allowed (shows map with all centers)
+- **Error Display**: 3-second toast notification
+
+## GPS Integration
+
+Location: `home/Form.tsx:85-99`
+
+```tsx
+<GpsButton
+  onLocationFound={async (coords) => {
+    if (coords) {
+      const status = await Network.getStatus();
+      if (!status.connected) {
+        setErrorMessage("Sin conexión a Internet. El mapa requiere acceso a la red.");
+        setTimeout(() => setErrorMessage(null), 3000);
+        return;
+      }
+      navigate(`/mapa?lat=${coords?.lat}&lng=${coords?.lng}`);
+    }
+  }}
+  onLoadingChange={setIsLoadingLocation}
+  onError={setErrorMessage}
+/>
+```
+
+### GPS Navigation
+
+When location is found, navigates to: `/mapa?lat=<latitude>&lng=<longitude>`
+
+## Search Suggestions
+
+Location: `home/Form.tsx:61-64`
+
+```typescript
+const handleSuggestionClick = (suggestion: string) => {
+  setQuery(suggestion);
+  handleNavigation(suggestion);
+};
+```
+
+Clicking a suggestion:
+1. Sets the input value
+2. Immediately navigates to map with that search term
+
+## Dynamic Button State
+
+Location: `home/Form.tsx:23-24`, `119-134`
+
+```typescript
+const isWriting = query.trim().length > 0;
+
+<button
+  type="submit"
+  className={`search-button icon-button-tooltip ${isWriting ? 'active' : 'default'}`}
+  aria-label={
+    isWriting
+      ? 'Realizar búsqueda con el texto introducido'
+      : 'Abre el mapa sin filtros de búsqueda'
+  }
+  data-label={isWriting ? 'Buscar' : 'Ir al Mapa'}
+>
+  {isWriting ? (
+    <ArrowUpRight aria-hidden="true" color="black" />
+  ) : (
+    <BookMarked aria-hidden="true" color="black" />
+  )}
+</button>
+```
+
+### Button States
+
+| State | Icon | Label | Action |
+|-------|------|-------|---------|
+| Empty input | `BookMarked` | "Ir al Mapa" | Navigate to map (all centers) |
+| Has input | `ArrowUpRight` | "Buscar" | Search with query |
+
+## Error Handling
+
+The component displays two types of toast notifications:
+
+### Network Error
+
+Location: `home/Form.tsx:74-77`
+
+```tsx
+{errorMessage && (
+  <div className="search-error-toast" role="alert" aria-live="assertive">
+    {errorMessage}
+  </div>
+)}
+```
+
+### Loading State
+
+Location: `home/Form.tsx:68-72`
+
+```tsx
+{isLoadingLocation && (
+  <div className="search-error-toast searching" role="status" aria-live="polite">
+    Buscando tu ubicación...
+  </div>
+)}
+```
+
+## Accessibility Features
+
+### Form Label
+
+Location: `home/Form.tsx:78-83`
+
+```tsx
+<form
+  className="search-container"
+  onSubmit={handleFormSubmit}
+  role="search"
+  aria-label="Buscar centros educativos y recursos culturales"
+>
+```
+
+### Input Accessibility
+
+Location: `home/Form.tsx:101-116`
+
+```tsx
+<label htmlFor="search-input" className="sr-only">
+  Buscar centros por nombre o tipo cómo por ejemplo institutos, bibliotecas, facultades o museos
+</label>
+<input
+  id="search-input"
+  type="search"
+  placeholder="Busca centros educativos,..."
+  className="search-input"
+  onChange={handleInputChange}
+  value={query}
+  aria-describedby="search-suggestions-description"
+  autoComplete='off'
+/>
+```
+
+### Suggestion Buttons
+
+Location: `home/Form.tsx:143-147`
+
+```tsx
+<button
+  type="button"
+  onClick={() => handleSuggestionClick(text)}
+  aria-label={`Buscar sugerencia: ${text}`}
+>
+```
+
+## Usage Example
+
+```tsx
+import Form from './components/home/Form';
+import { BrowserRouter } from 'react-router-dom';
+
+function HomePage() {
+  const handleSearch = (query: string) => {
+    console.log('User searched for:', query);
+    // Optional: Track analytics, log search, etc.
+  };
+
+  return (
+    <BrowserRouter>
+      <div className="home-page">
+        <h1>Explora Tenerife</h1>
+        <Form onSearch={handleSearch} />
+      </div>
+    </BrowserRouter>
+  );
+}
+```
+
+### Usage Without Callback
+
+```tsx
+import Form from './components/home/Form';
+
+function SearchPage() {
+  return (
+    <div className="search-page">
+      <Form />
+    </div>
+  );
+}
+```
+
+## Styling
+
+The component uses multiple CSS files:
+- `Form.css` - Main form styles
+- `GpsButton.css` - GPS button styles
+- `Toast.css` - Error notifications
+- `Tooltip.css` - Button tooltips
+
+## Dependencies
+
+- `react` - Core library
+- `react-router-dom` - Navigation (useNavigate)
+- `@capacitor/network` - Network status detection
+- `lucide-react` - Icon components (ArrowUpRight, BookMarked)
+- `GpsButton` - Custom GPS location component

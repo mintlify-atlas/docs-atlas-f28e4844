@@ -1,0 +1,262 @@
+---
+title: "useTenerifeMapController Hook"
+description: "Custom React hook for managing map state, user location, search, and feature interactions"
+---
+
+## Overview
+
+The `useTenerifeMapController` hook is the primary state management hook for the Tenerife map interface. It handles data loading, user location tracking, search functionality, layer filtering, and map interactions.
+
+**Location:** `src/components/map/utils/useTenerifeMapController.ts`
+
+## Signature
+
+```typescript
+export const useTenerifeMapController = (
+  mapRef: React.MutableRefObject<L.Map | null>
+): UseTenerifeMapControllerResult
+```
+
+<ParamField path="mapRef" type="React.MutableRefObject<L.Map | null>" required>
+  Mutable ref object containing the Leaflet map instance. Used to programmatically control map view (pan, zoom, fly to location).
+</ParamField>
+
+## Return Value
+
+The hook returns an object with the following properties and methods:
+
+### State Values
+
+<ResponseField name="features" type="GeoJsonFeature[]">
+  Array of all loaded GeoJSON features from the data file
+</ResponseField>
+
+<ResponseField name="selectedItem" type="PlaceProperties | null">
+  Currently selected center (shown in detail view), or `null` if none selected
+</ResponseField>
+
+<ResponseField name="isSatellite" type="boolean">
+  Whether satellite/aerial imagery layer is active (vs. street map)
+</ResponseField>
+
+<ResponseField name="activeLayer" type="string">
+  Currently active filter layer: `"museo"`, `"teatro"`, `"biblioteca"`, `"cultural"`, `"favoritos"`, or `"otros"`
+</ResponseField>
+
+<ResponseField name="favNames" type="string[]">
+  Array of center names that are marked as favorites (loaded from localStorage)
+</ResponseField>
+
+<ResponseField name="searchResults" type="GeoJsonFeature[]">
+  Array of features matching the current search query
+</ResponseField>
+
+<ResponseField name="currentResultIndex" type="number">
+  Index of currently focused search result (for cycling through results)
+</ResponseField>
+
+<ResponseField name="activityFilter" type="string | null">
+  Specific activity type filter (when set, overrides layer filtering)
+</ResponseField>
+
+<ResponseField name="userLocation" type="[number, number] | null">
+  User's current location as `[latitude, longitude]`, or `null` if not available
+</ResponseField>
+
+<ResponseField name="notification" type="string | null">
+  Error or informational notification message to display
+</ResponseField>
+
+<ResponseField name="successNotification" type="string | null">
+  Success notification message to display
+</ResponseField>
+
+<ResponseField name="filteredFeatures" type="GeoJsonFeature[]">
+  Features filtered by current active layer, activity filter, and favorites
+</ResponseField>
+
+### Setter Functions
+
+<ResponseField name="setIsSatellite" type="(value: boolean) => void">
+  Toggle between satellite and street map views
+</ResponseField>
+
+<ResponseField name="setActiveLayer" type="(value: string) => void">
+  Change the active layer filter
+</ResponseField>
+
+<ResponseField name="setActivityFilter" type="(value: string | null) => void">
+  Set or clear specific activity type filter
+</ResponseField>
+
+### Action Functions
+
+<ResponseField name="clearSelectedItem" type="() => void">
+  Deselect current item and clear search results
+</ResponseField>
+
+<ResponseField name="handleLocateUser" type="() => void">
+  Request user's location and center map on it (with permission handling)
+</ResponseField>
+
+<ResponseField name="handleSearchResult" type="(results: GeoJsonFeature[], isActivitySearch: boolean, activityName?: string) => void">
+  Handle search results from search component
+  
+  **Parameters:**
+  - `results` - Array of matching features
+  - `isActivitySearch` - Whether this is an activity type search (vs. name search)
+  - `activityName` - Name of activity type (for activity searches)
+</ResponseField>
+
+<ResponseField name="focusOnFeature" type="(feature: GeoJsonFeature) => void">
+  Focus map on a specific feature (zoom in and select it)
+</ResponseField>
+
+<ResponseField name="nextSearchResult" type="() => void">
+  Cycle to next search result in the search results array
+</ResponseField>
+
+## Usage Example
+
+```typescript
+import { useRef } from 'react';
+import { MapContainer } from 'react-leaflet';
+import { useTenerifeMapController } from './utils/useTenerifeMapController';
+import type L from 'leaflet';
+
+function TenerifeMap() {
+  const mapRef = useRef<L.Map | null>(null);
+  
+  const {
+    filteredFeatures,
+    selectedItem,
+    activeLayer,
+    userLocation,
+    handleLocateUser,
+    setActiveLayer,
+    focusOnFeature,
+  } = useTenerifeMapController(mapRef);
+  
+  return (
+    <div>
+      <button onClick={handleLocateUser}>
+        Locate Me
+      </button>
+      
+      <button onClick={() => setActiveLayer('museo')}>
+        Show Museums
+      </button>
+      
+      <MapContainer ref={mapRef}>
+        {/* Map markers for filteredFeatures */}
+        {/* Show selectedItem details */}
+      </MapContainer>
+    </div>
+  );
+}
+```
+
+## Key Features
+
+### Data Loading
+
+The hook automatically loads GeoJSON data on mount:
+
+```typescript
+const res = await fetch('/data/centros-educativos-y-culturales.geojson');
+const geoJsonData = await res.json();
+setFeatures(geoJsonData.features || []);
+```
+
+**Defined at:** `useTenerifeMapController.ts:219-231`
+
+### URL Parameter Handling
+
+The hook responds to URL search parameters for deep linking:
+
+- `?tema=museo` - Filter by activity type
+- `?busqueda=teatro` - Search for center by name or type
+- `?lat=28.4&lng=-16.5` - Center map at coordinates
+
+**Defined at:** `useTenerifeMapController.ts:101-213`
+
+### Geolocation
+
+User location is obtained using Capacitor's Geolocation API:
+
+```typescript
+const position = await Geolocation.getCurrentPosition({
+  enableHighAccuracy: true,
+  timeout: 10000,
+  maximumAge: 60000
+});
+```
+
+Includes permission handling and validates location is within Tenerife bounds.
+
+**Defined at:** `useTenerifeMapController.ts:61-99`
+
+### Favorites Management
+
+Favorites are synced with localStorage and update across tabs:
+
+```typescript
+const savedFavs = JSON.parse(localStorage.getItem('favs') || '[]');
+setFavNames(savedFavs);
+```
+
+**Defined at:** `useTenerifeMapController.ts:56-59`
+
+## Dependencies
+
+```typescript
+import { useState, useEffect, useCallback } from 'react';
+import L from 'leaflet';
+import { useSearchParams } from 'react-router-dom';
+import { Geolocation } from '@capacitor/geolocation';
+```
+
+## Search Algorithm
+
+The hook implements a sophisticated search algorithm that:
+
+1. Attempts exact word matching on center names
+2. Falls back to activity type matching for known categories
+3. Normalizes activity queries (e.g., "biblioteca" matches "bibliotecas")
+4. Prioritizes name matches over activity matches
+5. Handles multi-word queries
+
+**Defined at:** `useTenerifeMapController.ts:136-212`
+
+## Type Definitions
+
+```typescript
+interface UseTenerifeMapControllerResult {
+  features: GeoJsonFeature[];
+  selectedItem: PlaceProperties | null;
+  isSatellite: boolean;
+  activeLayer: string;
+  favNames: string[];
+  searchResults: GeoJsonFeature[];
+  currentResultIndex: number;
+  activityFilter: string | null;
+  userLocation: [number, number] | null;
+  notification: string | null;
+  successNotification: string | null;
+  filteredFeatures: GeoJsonFeature[];
+  setIsSatellite: (value: boolean) => void;
+  setActiveLayer: (value: string) => void;
+  setActivityFilter: (value: string | null) => void;
+  clearSelectedItem: () => void;
+  handleLocateUser: () => void;
+  handleSearchResult: (
+    results: GeoJsonFeature[],
+    isActivitySearch: boolean,
+    activityName?: string,
+  ) => void;
+  focusOnFeature: (feature: GeoJsonFeature) => void;
+  nextSearchResult: () => void;
+}
+```
+
+**Defined at:** `useTenerifeMapController.ts:10-35`

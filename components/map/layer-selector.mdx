@@ -1,0 +1,195 @@
+---
+title: LayerSelector
+description: Collapsible layer filter control with icon buttons for switching between different map categories
+---
+
+## Overview
+
+The `LayerSelector` component provides a visual interface for filtering map markers by category. It displays as a collapsible stack of icon buttons, each representing a different type of location (favorites, museums, libraries, cultural centers, etc.). The component supports toggling visibility and highlights the active layer.
+
+## Key Features
+
+- **Collapsible Interface**: Expand/collapse layer options with animation
+- **Icon-based Design**: Clear visual representation using Lucide icons
+- **Active State Highlighting**: Selected layer is visually highlighted with color
+- **Tooltips**: Hover tooltips show full layer names
+- **Color-coded Categories**: Each layer has a distinct color theme
+- **Accessibility**: ARIA labels and keyboard navigation support
+
+## Props
+
+<ParamField path="activeLayer" type="string" required>
+  Currently active layer identifier (e.g., "favoritos", "otros", "museo", "biblioteca", "cultural")
+</ParamField>
+
+<ParamField path="onLayerChange" type="(layer: string) => void" required>
+  Callback function triggered when user selects a different layer, receives the new layer ID
+</ParamField>
+
+## Available Layers
+
+The component includes five predefined layers:
+
+| Layer ID | Label | Color | Icon |
+|----------|-------|-------|------|
+| `favoritos` | Mis Favoritos | `#f1c40f` (yellow) | Star |
+| `otros` | Centros Educativos | `#3498db` (blue) | School |
+| `museo` | Museos | `#e74c3c` (red) | Landmark |
+| `biblioteca` | Bibliotecas | `#f1c40f` (yellow) | Library |
+| `cultural` | Centros Culturales | `#9b59b6` (purple) | Palette |
+
+## Usage Example
+
+```tsx
+import React, { useState } from 'react';
+import LayerSelector from './components/map/LayerSelector';
+
+function MapContainer() {
+  const [activeLayer, setActiveLayer] = useState('otros');
+
+  const handleLayerChange = (newLayer: string) => {
+    console.log('Layer changed to:', newLayer);
+    setActiveLayer(newLayer);
+    // Filter map markers based on the new layer
+  };
+
+  return (
+    <div className="map-container">
+      <LayerSelector
+        activeLayer={activeLayer}
+        onLayerChange={handleLayerChange}
+      />
+      {/* Other map components */}
+    </div>
+  );
+}
+
+export default MapContainer;
+```
+
+## Visual States
+
+### Collapsed State
+Only the main "Layers" button is visible:
+```tsx
+<button aria-label="Mostrar panel de capas">
+  <Layers icon />
+</button>
+```
+
+### Expanded State
+All layer buttons are visible in a vertical stack:
+```tsx
+<div className="layer-selector-container open">
+  {/* Individual layer buttons */}
+</div>
+```
+
+## Button Styling
+
+Each layer button dynamically styles based on active state:
+
+```tsx
+style={{
+  backgroundColor: activeLayer === layer.id ? layer.color : '#ffffff',
+  '--index': index, // For staggered animations
+}}
+```
+
+- **Active**: Background uses layer color, white icon
+- **Inactive**: White background, colored icon
+
+## Accessibility Features
+
+- **ARIA Labels**: Each button has descriptive `aria-label`
+- **Role Group**: Container uses `role="group"` with label
+- **Keyboard Support**: Full keyboard navigation
+- **Tooltips**: Data attributes for visual tooltips
+- **Hidden Decorative Icons**: Icons marked with `aria-hidden="true"`
+
+## Customizing Layers
+
+To add or modify layers, edit the `layers` array:
+
+```tsx
+const layers = [
+  { 
+    id: 'custom-layer',
+    label: 'Custom Category',
+    color: '#2ecc71',
+    icon: MapPin // Import from lucide-react
+  },
+  // ... other layers
+];
+```
+
+## CSS Classes
+
+The component uses the following CSS classes:
+
+- `.layer-selector-container` - Main container
+- `.layer-selector-container.open` - Expanded state
+- `.layers-wrapper` - Layer buttons wrapper
+- `.layer-btn` - Individual layer button
+- `.layer-btn.active` - Active layer button
+- `.main-layers-btn` - Toggle button
+- `.icon-button-tooltip` - Tooltip styling
+- `.tooltip-right` - Tooltip positioning
+
+## Animation
+
+Buttons use CSS custom properties for staggered animation:
+
+```tsx
+style={{ '--index': index } as React.CSSProperties}
+```
+
+This creates a cascade effect when expanding/collapsing.
+
+## Integration Example
+
+Complete integration with map filtering:
+
+```tsx
+function InteractiveMap() {
+  const [activeLayer, setActiveLayer] = useState('otros');
+  const [features, setFeatures] = useState<GeoJsonFeature[]>([]);
+
+  const handleLayerChange = (layer: string) => {
+    setActiveLayer(layer);
+    
+    // Filter features based on layer
+    const filtered = features.filter(feature => {
+      if (layer === 'favoritos') {
+        return favorites.includes(feature.properties.nombre);
+      }
+      if (layer === 'otros') {
+        return true; // Show all educational centers
+      }
+      return feature.properties.actividad_tipo === layer;
+    });
+    
+    // Update map markers
+  };
+
+  return (
+    <>
+      <LayerSelector
+        activeLayer={activeLayer}
+        onLayerChange={handleLayerChange}
+      />
+      {/* Map component with filtered markers */}
+    </>
+  );
+}
+```
+
+## Related Components
+
+- [MainMapView](/components/map/main-map-view) - Main map that displays filtered markers
+- [MapSearch](/components/map/map-search) - Search component for finding specific locations
+- [InfoPanel](/components/map/info-panel) - Detail panel for selected locations
+
+## Source
+
+View the component source code at `src/components/map/LayerSelector.tsx:18`

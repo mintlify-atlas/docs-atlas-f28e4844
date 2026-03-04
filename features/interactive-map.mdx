@@ -1,0 +1,385 @@
+---
+title: "Interactive Map"
+description: "Explore Tenerife's educational and cultural centers with an interactive Leaflet-powered map featuring layers, clusters, and geolocation"
+---
+
+## Overview
+
+The interactive map is the core feature of GeoLearn Tenerife, providing users with a visual, explorable interface to discover educational and cultural centers across the island. Built with Leaflet and React, it offers multiple view modes, intelligent clustering, and seamless navigation.
+
+## Key Features
+
+<AccordionGroup>
+  <Accordion title="Multiple Map Layers" icon="layers">
+    Users can filter centers by category:
+    - **Favoritos**: Personal saved locations
+    - **Centros Educativos**: Schools and educational facilities
+    - **Museos**: Museums and art galleries
+    - **Bibliotecas**: Libraries and learning centers
+    - **Centros Culturales**: Cultural centers and theaters
+
+    Each layer uses distinct color coding for easy identification.
+  </Accordion>
+
+  <Accordion title="Satellite & Street View" icon="map">
+    Toggle between two tile layer providers:
+    - **Street Map**: OpenStreetMap standard view
+    - **Satellite**: ArcGIS World Imagery for aerial perspective
+  </Accordion>
+
+  <Accordion title="Smart Marker Clustering" icon="map-pin">
+    Uses `react-leaflet-cluster` to group nearby markers:
+    - Clusters expand on click
+    - Color-coded by active layer
+    - Shows count of centers in each cluster
+    - Automatically disbands at high zoom levels
+  </Accordion>
+
+  <Accordion title="Geolocation Services" icon="navigation">
+    Built-in user location tracking:
+    - Animated pulsing marker for current location
+    - "Locate Me" button centers map on user
+    - Geolocation error handling with user feedback
+  </Accordion>
+</AccordionGroup>
+
+## Implementation
+
+### Map Setup
+
+The main map component is initialized in `src/pages/TenerifeMap.tsx:106-118`:
+
+```tsx
+<MapContainer
+  center={[28.2915, -16.6291]}
+  zoom={11}
+  minZoom={10}
+  maxBounds={[[27.95, -16.95], [28.65, -16.05]]}
+  style={{ height: '100vh', width: '100%' }}
+  zoomControl={false}
+  attributionControl={false}
+  keyboard={true}
+  ref={map => {
+    if (map) mapRef.current = map;
+  }}
+>
+```
+
+<Info>
+The map is bounded to Tenerife's coordinates to prevent users from panning too far away from the island.
+</Info>
+
+### Tile Layers
+
+Dynamic tile layer switching based on view mode (`src/components/map/MainMapView.tsx:124-130`):
+
+```tsx
+<TileLayer
+  url={
+    isSatellite
+      ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+      : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png'
+  }
+/>
+```
+
+<Tabs>
+  <Tab title="Street View">
+    Uses OpenStreetMap tiles with labeled roads, landmarks, and boundaries.
+  </Tab>
+  <Tab title="Satellite View">
+    Uses ArcGIS World Imagery for high-resolution satellite photography.
+  </Tab>
+</Tabs>
+
+### Layer Selector Component
+
+The layer selector provides filterable categories (`src/components/map/LayerSelector.tsx:10-16`):
+
+```tsx
+const layers: { id: string; label: string; color: string; icon: LucideIcon }[] = [
+  { id: 'favoritos', label: 'Mis Favoritos', color: '#f1c40f', icon: Star },
+  { id: 'otros', label: 'Centros Educativos', color: '#3498db', icon: School },
+  { id: 'museo', label: 'Museos', color: '#e74c3c', icon: Landmark },
+  { id: 'biblioteca', label: 'Bibliotecas', color: '#f1c40f', icon: Library },
+  { id: 'cultural', label: 'Centros Culturales', color: '#9b59b6', icon: Palette },
+];
+```
+
+### Marker System
+
+Custom marker icons with dynamic styling (`src/components/map/utils/mapLogic.ts:32-66`):
+
+```tsx
+export const getIcon = (tipo: string, nombre: string, isSelected: boolean) => {
+  let color = '#3498db';
+  const typeClean = (tipo || '').toLowerCase();
+  const nameClean = (nombre || '').toLowerCase();
+
+  if (typeClean.includes('museo') || nameClean.includes('museo')) color = '#e74c3c';
+  else if (nameClean.includes('teatro') || nameClean.includes('auditorio')) color = '#e67e22';
+  else if (typeClean.includes('biblioteca') || typeClean.includes('ludoteca')) color = '#f1c40f';
+  else if (typeClean.includes('cultural')) color = '#9b59b6';
+
+  const backgroundColor = isSelected ? '#ffffff' : color;
+  const borderColor = isSelected ? color : '#ffffff';
+  const size = isSelected ? 22 : 18;
+  const borderSize = isSelected ? 4 : 2;
+  const shadow = isSelected ? `0 0 15px ${color}aa` : '0 0 8px rgba(0,0,0,0.4)';
+
+  return L.divIcon({
+    className: 'custom-marker',
+    html: `<div style="
+            background-color: ${backgroundColor}; 
+            width: ${size}px; height: ${size}px; 
+            border-radius: 50%; border: ${borderSize}px solid ${borderColor}; 
+            box-shadow: ${shadow};
+          "></div>`,
+    iconSize: [size, size],
+    iconAnchor: [size / 2, size / 2],
+  });
+};
+```
+
+<Note>
+Selected markers are visually highlighted with inverted colors and increased size to improve focus and usability.
+</Note>
+
+### Marker Clustering
+
+Implementation with custom cluster icons (`src/components/map/MainMapView.tsx:145-177`):
+
+```tsx
+<MarkerClusterGroup
+  key={`${activeLayer}-${activityFilter}`}
+  chunkedLoading={true}
+  chunkDelay={100}
+  chunkInterval={200}
+  removeOutsideVisibleBounds={true}
+  maxClusterRadius={50}
+  spiderfyOnMaxZoom={true}
+  showCoverageOnHover={false}
+  zoomToBoundsOnClick={true}
+  disableClusteringAtZoom={18}
+  iconCreateFunction={(cluster: MarkerCluster) => {
+    const count = cluster.getChildCount();
+    const layerColor = getActiveLayerColor(activeLayer);
+    const sizeClass = count > 50 ? 'large' : count > 10 ? 'medium' : 'small';
+
+    return L.divIcon({
+      html: `<div class="custom-cluster cluster-${sizeClass}" 
+                  style="background-color: ${layerColor}ee;">
+                <span>${count}</span>
+              </div>`,
+      className: 'marker-cluster-custom',
+      iconSize: L.point(40, 40),
+    });
+  }}
+>
+```
+
+### Search Functionality
+
+The map includes a powerful search system (`src/components/map/MapSearch.tsx:22-114`):
+
+```tsx
+const handleSearch = (e: React.FormEvent) => {
+  e.preventDefault();
+  const cleanQuery = query.trim().toLowerCase();
+
+  if (!cleanQuery || cleanQuery.length < 3) {
+    setShowError(true);
+    return;
+  }
+
+  const normalized = normalizeActivityQuery(cleanQuery).toLowerCase();
+  const queryWords = cleanQuery.split(/\s+/).filter(Boolean);
+
+  // Search by exact name match
+  const nameMatches = features.filter(f => {
+    const nombre = (f.properties.nombre || '').toLowerCase();
+    return queryWords.every(qw => wordMatches(nombre, qw));
+  });
+
+  // Search by activity type
+  const activityMatches = features.filter(f => {
+    const actTipo = (f.properties.actividad_tipo || '').toLowerCase();
+    return actTipo === normalized || queryWords.every(qw => wordMatches(actTipo, qw));
+  });
+
+  if (nameMatches.length > 0) {
+    onResultFound(nameMatches, false);
+  } else if (activityMatches.length > 0) {
+    onResultFound(activityMatches, true, activityMatches[0].properties.actividad_tipo);
+  }
+};
+```
+
+### Geolocation Integration
+
+User location marker with pulsing animation (`src/components/map/utils/mapLogic.ts:5-30`):
+
+```tsx
+export const userLocationIcon = L.divIcon({
+  className: 'user-location-marker',
+  html: `<div style="
+            width: 20px; height: 20px; 
+            background-color: #4285F4; 
+            border: 3px solid white; 
+            border-radius: 50%; 
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);">
+            <div style="
+                position: absolute; top: -10px; left: -10px;
+                width: 40px; height: 40px;
+                background-color: rgba(66, 133, 244, 0.4);
+                border-radius: 50%;
+                animation: pulse 2s infinite;
+            "></div>
+         </div>
+         <style>
+           @keyframes pulse {
+             0% { transform: scale(0.5); opacity: 1; }
+             100% { transform: scale(1.5); opacity: 0; }
+           }
+         </style>`,
+  iconSize: [20, 20],
+  iconAnchor: [10, 10],
+});
+```
+
+## Accessibility Features
+
+<Tip>
+The map includes comprehensive accessibility support for keyboard navigation and screen readers.
+</Tip>
+
+### Screen Reader Controls
+
+Hidden but focusable controls for map navigation (`src/components/map/MainMapView.tsx:26-80`):
+
+```tsx
+const SrOnlyZoomControls = () => {
+  const map = useMapEvents({});
+
+  return (
+    <div className="map-sr-controls">
+      <button className="sr-only sr-only-focusable" 
+              onClick={() => map.zoomIn()}>
+        Acercar nivel de mapa
+      </button>
+      <button className="sr-only sr-only-focusable" 
+              onClick={() => map.zoomOut()}>
+        Alejar nivel de mapa
+      </button>
+      <button className="sr-only sr-only-focusable" 
+              onClick={() => map.panBy([0, -250])}>
+        Mover vista del mapa hacia el Norte
+      </button>
+      {/* Additional directional buttons */}
+    </div>
+  );
+};
+```
+
+### ARIA Labels
+
+All interactive elements include proper ARIA attributes:
+
+```tsx
+<main className="map-page-container" aria-label="Mapa interactivo de Tenerife">
+  <LayerSelector 
+    activeLayer={activeLayer}
+    onLayerChange={setActiveLayer}
+  />
+  <MapControls 
+    isSatellite={isSatellite}
+    onToggleSatellite={() => setIsSatellite(!isSatellite)}
+    onLocateUser={handleLocateUser}
+  />
+</main>
+```
+
+## Usage Example
+
+Here's how to integrate the map in your React application:
+
+```tsx
+import React, { useRef } from 'react';
+import TenerifeMap from './pages/TenerifeMap';
+import 'leaflet/dist/leaflet.css';
+
+function App() {
+  return (
+    <div className="App">
+      <TenerifeMap />
+    </div>
+  );
+}
+
+export default App;
+```
+
+## Map Controller Hook
+
+The map logic is centralized in a custom hook (`src/components/map/utils/useTenerifeMapController.tsx`):
+
+```tsx
+const {
+  features,
+  selectedItem,
+  isSatellite,
+  activeLayer,
+  searchResults,
+  userLocation,
+  filteredFeatures,
+  setIsSatellite,
+  setActiveLayer,
+  handleLocateUser,
+  focusOnFeature,
+} = useTenerifeMapController(mapRef);
+```
+
+This hook manages:
+- Feature loading from GeoJSON
+- Layer and filter state
+- Search results navigation
+- User location tracking
+- Selected marker state
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Performance" icon="gauge-high">
+    - Use marker clustering for large datasets
+    - Lazy load features outside viewport
+    - Debounce search input
+    - Optimize tile layer loading
+  </Card>
+  
+  <Card title="User Experience" icon="user">
+    - Provide visual feedback on interactions
+    - Include loading states
+    - Handle geolocation errors gracefully
+    - Offer both map and satellite views
+  </Card>
+  
+  <Card title="Accessibility" icon="universal-access">
+    - Keyboard navigation support
+    - Screen reader announcements
+    - Color contrast compliance
+    - Focus management
+  </Card>
+  
+  <Card title="Mobile Optimization" icon="mobile">
+    - Touch-friendly controls
+    - Responsive marker sizes
+    - Simplified mobile UI
+    - Gesture support
+  </Card>
+</CardGroup>
+
+## Related Components
+
+- [LearnBot Assistant](/features/learnbot-assistant) - AI chatbot for center discovery
+- [Data Dashboard](/features/data-dashboard) - Analytics and statistics
+- [Accessibility Features](/features/accessibility) - Transport and accessibility tools

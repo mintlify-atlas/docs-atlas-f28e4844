@@ -1,0 +1,364 @@
+---
+title: Building
+description: Build GeoLearn Tenerife for production deployment with optimized bundles and native mobile apps
+---
+
+## Production Build
+
+To create a production-ready build of GeoLearn Tenerife, run:
+
+<CodeGroup>
+  ```bash npm
+  npm run build
+  ```
+
+  ```bash yarn
+  yarn build
+  ```
+
+  ```bash pnpm
+  pnpm build
+  ```
+</CodeGroup>
+
+## Build Process
+
+The build command performs the following steps automatically:
+
+<Steps>
+  <Step title="Update application data">
+    Runs `npm run update-data` to ensure the latest data is included in the build.
+
+    ```bash
+    node UpdateData.js
+    ```
+  </Step>
+
+  <Step title="TypeScript compilation">
+    Compiles TypeScript files and validates types:
+
+    ```bash
+    tsc -b
+    ```
+
+    This ensures there are no type errors before building.
+  </Step>
+
+  <Step title="Vite build">
+    Bundles the application using Vite with optimizations:
+
+    ```bash
+    vite build
+    ```
+
+    Vite processes your code with:
+    - Tree-shaking to remove unused code
+    - Minification for smaller bundle sizes
+    - Image optimization
+    - CSS optimization
+    - Asset fingerprinting for cache busting
+  </Step>
+</Steps>
+
+<Note>
+  The entire build process is combined into a single command: `npm run build`
+</Note>
+
+## Build Output
+
+### Output Location
+
+The production build is generated in the `dist/` directory:
+
+```
+dist/
+├── assets/
+│   ├── index-[hash].js      # Main JavaScript bundle
+│   ├── index-[hash].css     # Compiled CSS
+│   └── [images]-[hash].webp # Optimized images
+├── index.html               # Entry HTML file
+└── [other-static-files]     # Copied from public/
+```
+
+<Warning>
+  The `dist/` directory is automatically generated and should not be manually edited. It's typically added to `.gitignore` to avoid committing build artifacts.
+</Warning>
+
+### Build Statistics
+
+During the build, you'll see detailed output including:
+
+- Bundle sizes for each chunk
+- Image optimization statistics (enabled via `vite-plugin-image-optimizer`)
+- Total build time
+- Asset fingerprinting hashes
+
+Example output:
+
+```bash
+vite v7.2.4 building for production...
+✓ 1234 modules transformed.
+Optimizing images...
+✓ Optimized 45 images (saved 2.3 MB)
+dist/index.html                   1.2 kB
+dist/assets/index-a1b2c3d4.css  125.4 kB
+dist/assets/index-e5f6g7h8.js   487.2 kB
+✓ built in 12.34s
+```
+
+## Build Optimizations
+
+### Image Optimization
+
+The build process automatically optimizes all images using `vite-plugin-image-optimizer`:
+
+- **JPEG/JPG**: Compressed to 70% quality
+- **PNG**: Compressed to 70% quality
+- **WebP**: Compressed to 80% quality (lossless mode)
+- **Formats supported**: JPEG, PNG, GIF, TIFF, WebP, AVIF
+- **Optimization applies to**: Both `src/assets/` and `public/` directories
+- **Logging**: Build statistics show how much space was saved
+
+<Note>
+  Images are optimized automatically during the build. You don't need to manually optimize images before adding them to the project.
+</Note>
+
+### Code Splitting and Chunking
+
+Vite automatically splits your code into optimized chunks:
+
+- **Vendor chunks**: Third-party libraries (React, Leaflet, etc.)
+- **Dynamic imports**: Automatically creates separate chunks
+- **Chunk size warning**: Set to 1600 KB (configured in `vite.config.ts`)
+
+### Tree Shaking
+
+Vite performs aggressive tree-shaking to remove unused code:
+
+- Unused exports are eliminated
+- Dead code is removed
+- Only imported functions are included in the bundle
+
+### Minification
+
+All JavaScript and CSS is minified in production:
+
+- Variable names are shortened
+- Whitespace is removed
+- Comments are stripped
+- CSS is compressed
+
+## Previewing the Production Build
+
+Before deploying, preview the production build locally:
+
+```bash
+npm run preview
+```
+
+This starts a local server serving the `dist/` directory:
+
+```bash
+➜  Local:   http://localhost:4173/
+➜  Network: use --host to expose
+```
+
+<Note>
+  The preview server simulates a production environment but is not intended for actual production deployment. Use a proper static file server or CDN for deployment.
+</Note>
+
+### Testing the Production Build
+
+When previewing, verify:
+
+- All pages load correctly
+- Images are optimized and display properly
+- No console errors
+- Navigation works as expected
+- Performance is acceptable (check Network tab)
+- Mobile responsiveness
+
+## Building for Mobile
+
+### Syncing Web Build to Native Projects
+
+After building the web app, sync it to your native mobile projects:
+
+```bash
+npx cap sync
+```
+
+This command:
+
+1. Copies the `dist/` folder to native projects
+2. Updates native dependencies
+3. Configures native plugins
+
+<Steps>
+  <Step title="Build the web app">
+    ```bash
+    npm run build
+    ```
+  </Step>
+
+  <Step title="Sync to native platforms">
+    ```bash
+    npx cap sync
+    ```
+
+    Or sync to a specific platform:
+
+    ```bash
+    npx cap sync android
+    npx cap sync ios
+    ```
+  </Step>
+
+  <Step title="Open in native IDE">
+    Open the project in Android Studio or Xcode:
+
+    ```bash
+    npx cap open android
+    # or
+    npx cap open ios
+    ```
+  </Step>
+
+  <Step title="Build native app">
+    Use Android Studio or Xcode to build the final APK/IPA:
+
+    - **Android**: Build → Generate Signed Bundle/APK
+    - **iOS**: Product → Archive (Xcode)
+  </Step>
+</Steps>
+
+### Capacitor Configuration
+
+The build is configured for Capacitor with these settings:
+
+- **Web Directory**: `dist` (automatically used by Capacitor)
+- **App ID**: `com.geolearn.tenerife`
+- **App Name**: GeoLearn Tenerife
+- **Background**: Black (`#000000`)
+- **Splash Screen**: 10-second duration with fade-out
+- **Status Bar**: Light style with overlay enabled
+
+<Warning>
+  Always run `npm run build` before `npx cap sync` to ensure the latest web code is copied to native projects.
+</Warning>
+
+## Build Configuration
+
+### Vite Configuration
+
+The build is configured in `vite.config.ts`:
+
+```typescript
+build: {
+  chunkSizeWarningLimit: 1600,
+  rollupOptions: {
+    output: {
+      manualChunks: undefined,
+    },
+  },
+}
+```
+
+- **Chunk Size Warning**: 1600 KB limit
+- **Manual Chunks**: Disabled (automatic chunking)
+- **Rollup Options**: Uses Rollup's default chunking strategy
+
+### TypeScript Configuration
+
+TypeScript compilation settings (`tsconfig.app.json`):
+
+- **Target**: ES2022
+- **Module**: ESNext
+- **JSX**: react-jsx
+- **Strict Mode**: Enabled
+- **Module Resolution**: Bundler mode
+
+## Optimizing Build Performance
+
+### Reduce Bundle Size
+
+1. **Analyze Bundle**: Use build statistics to identify large dependencies
+2. **Lazy Load**: Use dynamic imports for routes and heavy components
+3. **Remove Unused Dependencies**: Audit `package.json` regularly
+4. **Optimize Images**: Use WebP format and compress images before adding
+
+### Speed Up Build Time
+
+1. **Incremental Builds**: TypeScript builds are incremental by default
+2. **Cache**: Keep `node_modules/.vite` and `node_modules/.tmp` for faster rebuilds
+3. **Parallel Processing**: Vite uses multiple cores automatically
+
+## Troubleshooting
+
+### Build Fails with TypeScript Errors
+
+Run TypeScript separately to see detailed errors:
+
+```bash
+npx tsc -b
+```
+
+Fix all type errors before building.
+
+### Out of Memory Errors
+
+Increase Node.js memory limit:
+
+```bash
+NODE_OPTIONS=--max-old-space-size=4096 npm run build
+```
+
+### Chunk Size Warnings
+
+If you see warnings about chunk sizes exceeding 1600 KB:
+
+1. Review the large chunks in the build output
+2. Consider code splitting with dynamic imports
+3. Check for unnecessarily large dependencies
+
+### Image Optimization Fails
+
+If image optimization fails, ensure:
+
+- Sharp is installed correctly: `npm install sharp`
+- Images are in supported formats (JPEG, PNG, GIF, TIFF, WebP, AVIF)
+- Image files are not corrupted
+
+## Next Steps
+
+After building your application:
+
+- **Deploy to Web**: Deploy the `dist/` folder to a static hosting service
+- **Build Mobile Apps**: Use Android Studio and Xcode to create APK/IPA files
+- **Configure CI/CD**: Automate builds with GitHub Actions or similar
+- **Monitor Performance**: Use Lighthouse to analyze your production build
+- **Setup Analytics**: Track usage and performance in production
+
+<Note>
+  For web deployment, popular options include:
+  - Vercel
+  - Netlify
+  - GitHub Pages
+  - AWS S3 + CloudFront
+  - Firebase Hosting
+</Note>
+
+## Production Checklist
+
+Before deploying to production:
+
+- [ ] Run `npm run lint` with no errors
+- [ ] Run `npm run build` successfully
+- [ ] Test the preview build (`npm run preview`)
+- [ ] Verify all environment variables are set
+- [ ] Check that no sensitive data is exposed
+- [ ] Test on multiple browsers and devices
+- [ ] Validate mobile builds on real devices
+- [ ] Review bundle sizes and performance
+- [ ] Update version number in `package.json`
+- [ ] Create a git tag for the release

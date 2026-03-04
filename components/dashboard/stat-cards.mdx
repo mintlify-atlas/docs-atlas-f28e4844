@@ -1,0 +1,212 @@
+---
+title: 'StatCards'
+description: 'Dashboard statistics cards component that displays key metrics about educational and cultural centers'
+---
+
+## Overview
+
+The `StatCards` component displays four key performance indicators (KPIs) in a responsive grid layout. It provides real-time statistics about educational and cultural centers, including total centers, leading municipality, cultural diversity, and saved favorites.
+
+## Component Location
+
+`src/components/dashboard/StatCards.tsx`
+
+## Props
+
+<ParamField path="features" type="any[]" required>
+  Array of GeoJSON feature objects containing center data. Each feature should have a `properties` object with center information.
+</ParamField>
+
+<ParamField path="selectedActivity" type="string" default="'Todos'">
+  Currently selected activity type filter. When set to a specific activity type, the total count reflects only centers of that type.
+</ParamField>
+
+## Data Structure
+
+Each feature in the `features` array should have the following properties:
+
+```typescript
+interface Feature {
+  properties: {
+    municipio_nombre: string;     // Municipality name
+    actividad_tipo: string;        // Activity type
+    nombre: string;                // Center name
+  }
+}
+```
+
+## Statistics Calculated
+
+The component automatically calculates and displays four key metrics:
+
+### 1. Total Centers
+- **Label**: "Total de Centros" or "Total de {activityType}" when filtered
+- **Calculation**: Counts all features matching the selected activity filter
+- **Icon**: Building2 (blue)
+- **Color**: `#0ea5e9`
+
+### 2. Leading Municipality
+- **Label**: "Municipio Líder"
+- **Calculation**: Identifies the municipality with the most centers
+- **Logic**: Creates a map of municipalities and their center counts, then finds the maximum
+- **Icon**: Trophy (orange)
+- **Color**: `#e67e22`
+
+### 3. Cultural Diversity
+- **Label**: "Diversidad Cultural"
+- **Calculation**: Counts unique activity types across all centers
+- **Display Format**: "{count} Categorías"
+- **Icon**: LayoutGrid (purple)
+- **Color**: `#9b59b6`
+
+### 4. Saved Favorites
+- **Label**: "Favoritos Guardados"
+- **Calculation**: Reads from localStorage `'favs'` key
+- **Updates**: Listens to `'favsUpdated'` and `'storage'` events for real-time updates
+- **Icon**: Heart (red)
+- **Color**: `#ff4757`
+
+## Features
+
+### Real-time Favorites Tracking
+
+The component uses React hooks to track favorites in real-time:
+
+```typescript
+useEffect(() => {
+  const updateFavCount = () => {
+    const saved = JSON.parse(localStorage.getItem('favs') || '[]');
+    setFavCount(saved.length);
+  };
+
+  updateFavCount();
+  window.addEventListener('favsUpdated', updateFavCount);
+  window.addEventListener('storage', updateFavCount);
+
+  return () => {
+    window.removeEventListener('favsUpdated', updateFavCount);
+    window.removeEventListener('storage', updateFavCount);
+  };
+}, []);
+```
+
+### Optimized Calculations
+
+Statistics are memoized using `useMemo` to prevent unnecessary recalculations:
+
+```typescript
+const stats = useMemo(() => {
+  // Calculations only run when features, favCount, or selectedActivity change
+  return {
+    total,
+    filteredCount,
+    municipioLider,
+    diversidad: tiposUnicos.size,
+    totalFavs: favCount,
+  };
+}, [features, favCount, selectedActivity]);
+```
+
+## Usage Examples
+
+### Basic Usage
+
+```jsx
+import StatCards from './components/dashboard/StatCards';
+
+function Dashboard() {
+  const [features, setFeatures] = useState([]);
+
+  return (
+    <StatCards 
+      features={features}
+    />
+  );
+}
+```
+
+### With Activity Filter
+
+```jsx
+import StatCards from './components/dashboard/StatCards';
+
+function Dashboard() {
+  const [features, setFeatures] = useState([]);
+  const [selectedActivity, setSelectedActivity] = useState('Todos');
+
+  return (
+    <>
+      <select 
+        value={selectedActivity}
+        onChange={(e) => setSelectedActivity(e.target.value)}
+      >
+        <option value="Todos">Todos</option>
+        <option value="Universidad">Universidad</option>
+        <option value="Biblioteca">Biblioteca</option>
+      </select>
+
+      <StatCards 
+        features={features}
+        selectedActivity={selectedActivity}
+      />
+    </>
+  );
+}
+```
+
+### Complete Dashboard Integration
+
+```jsx
+import { useState, useEffect } from 'react';
+import StatCards from './components/dashboard/StatCards';
+
+function FullDashboard() {
+  const [features, setFeatures] = useState([]);
+  const [selectedActivity, setSelectedActivity] = useState('Todos');
+
+  useEffect(() => {
+    // Fetch GeoJSON data
+    fetch('/api/centers')
+      .then(res => res.json())
+      .then(data => setFeatures(data.features));
+  }, []);
+
+  return (
+    <div className="dashboard">
+      <StatCards 
+        features={features}
+        selectedActivity={selectedActivity}
+      />
+    </div>
+  );
+}
+```
+
+## Styling
+
+The component uses CSS classes from `assets/css/DashBoard/DashboardKpi.css`:
+
+- `.kpi-grid` - Main grid container
+- `.kpi-card` - Individual card styling
+- `.glass` - Glassmorphism effect
+- `.kpi-icon` - Icon container
+- `.kpi-label` - Statistic label text
+- `.kpi-value` - Statistic value text
+
+## Accessibility
+
+- The component uses semantic HTML with `<section>` and `<article>` elements
+- Includes `aria-label` for screen reader context
+- Icons have `aria-hidden="true"` to prevent redundant announcements
+- Responsive design adapts to different screen sizes
+
+## Performance Considerations
+
+1. **Memoization**: All statistics calculations are memoized to prevent unnecessary re-renders
+2. **Event Cleanup**: Properly removes event listeners on component unmount
+3. **Efficient Data Processing**: Uses `Set` for unique value counting and single-pass algorithms
+
+## Related Components
+
+- [DashboardCharts](/components/dashboard/charts) - Chart components for data visualization
+- [CenterTable](/components/dashboard/center-table) - Detailed center information table

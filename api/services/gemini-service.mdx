@@ -1,0 +1,326 @@
+---
+title: "GeminiService API"
+description: "Client-side service for AI-powered keyword extraction and conversational responses using Google Gemini AI via Vercel serverless functions"
+---
+
+## Overview
+
+The GeminiService provides TypeScript functions to interact with Google Gemini AI through Vercel serverless API endpoints. It handles keyword extraction from user queries and generates contextual AI responses for the GeoLearn Tenerife chatbot.
+
+**Base URL**: `https://geolearn-tenerife.vercel.app`
+
+## Functions
+
+### getSearchKeywords
+
+Extracts relevant search keywords from a natural language user query using AI. The keywords are optimized for searching the educational and cultural centers database.
+
+```typescript
+getSearchKeywords(userQuery: string): Promise<string[]>
+```
+
+<ParamField path="userQuery" type="string" required>
+  Natural language query from the user (e.g., "¿Hay universidades en La Laguna?")
+</ParamField>
+
+<ResponseField name="result" type="string[]">
+  Array of extracted keywords, normalized and filtered for optimal database searching. Returns fallback keywords on error.
+</ResponseField>
+
+#### API Endpoint
+
+**POST** `/api/keywords`
+
+```json
+{
+  "userQuery": "Busco bibliotecas en Santa Cruz"
+}
+```
+
+**Response**:
+```json
+{
+  "keywords": ["biblioteca", "santa cruz"]
+}
+```
+
+#### Keyword Processing Rules
+
+The AI backend applies strict processing rules:
+
+1. **Singularization**: Converts plurals to singular ("universidades" → "universidad")
+2. **Stop word removal**: Removes intent words ("busco", "quiero", "ruta", "guía")
+3. **Name preservation**: Keeps specific location names ("Sobradillo", "Anchieta")
+4. **Zone recognition**: Identifies neighborhoods and their parent municipalities
+5. **Compound splitting**: Separates multi-word names ("IES El Sobradillo" → "ies", "sobradillo")
+
+#### Usage Example
+
+```typescript
+import { getSearchKeywords } from './services/GeminiService';
+
+// Extract keywords from natural language query
+const query = "¿Hay universidades en La Laguna?";
+const keywords = await getSearchKeywords(query);
+
+console.log(keywords);
+// Output: ['universidad', 'la laguna']
+
+// Use keywords for database search
+import { findRelevantData } from './services/DataService';
+const results = await findRelevantData(keywords);
+```
+
+#### Fallback Behavior
+
+```typescript
+// If API call fails, returns simple word splitting
+const keywords = await getSearchKeywords("busco bibliotecas en La Laguna");
+// On error: ['busco', 'bibliotecas', 'laguna']
+// (words > 3 chars, lowercased, split by space)
+```
+
+<Note>
+  The function never throws errors. On API failure, it returns a fallback keyword list by:
+  1. Converting query to lowercase
+  2. Splitting on spaces
+  3. Filtering words with length > 3 characters
+</Note>
+
+---
+
+### getAiResponse
+
+Generates a conversational AI response based on the user's query and contextual data from the database. Powers the GeoBot chatbot experience.
+
+```typescript
+getAiResponse(userQuery: string, contextData: any[]): Promise<string>
+```
+
+<ParamField path="userQuery" type="string" required>
+  The user's original natural language question
+</ParamField>
+
+<ParamField path="contextData" type="any[]" required>
+  Array of relevant centers from `findRelevantData()`. Can be empty array if no matches found.
+  
+  Expected format:
+  ```typescript
+  [
+    {
+      nombre: string,
+      tipo: string,
+      municipio: string,
+      telefono: string,
+      info_extra: string
+    }
+  ]
+  ```
+</ParamField>
+
+<ResponseField name="result" type="string">
+  AI-generated response text, formatted for display in chat interface. Returns fallback error message on failure.
+</ResponseField>
+
+#### API Endpoint
+
+**POST** `/api/chat`
+
+```json
+{
+  "userQuery": "¿Dónde hay bibliotecas en La Laguna?",
+  "contextData": [
+    {
+      "nombre": "Biblioteca Municipal",
+      "tipo": "Biblioteca",
+      "municipio": "La Laguna",
+      "telefono": "922 601 234",
+      "info_extra": "Categoría original: Biblioteca"
+    }
+  ]
+}
+```
+
+**Response**:
+```json
+{
+  "reply": "📚 He encontrado esta biblioteca en La Laguna:\n\n📍 Biblioteca Municipal - La Laguna\n📞 922 601 234\n\n¿Te gustaría que te creara una ruta por más centros educativos de la zona? 🗺️"
+}
+```
+
+#### Response Characteristics
+
+The AI (GeoBot) follows these guidelines:
+
+- **Compact format**: No long paragraphs, uses concise lists
+- **Emoji usage**: Adds visual markers (📍, 📚, 🏛️, etc.)
+- **No markdown**: Plain text only (no bold, asterisks, or formatting)
+- **Contact info**: Includes phone/web when available
+- **Type normalization**: Interprets center types contextually
+- **Follow-up prompts**: Always ends with engagement question
+
+#### Special Features
+
+<AccordionGroup>
+  <Accordion title="Route Generation">
+    When users request "ruta", "guía", or "recorrido":
+    - Creates educational-only itineraries (no leisure venues)
+    - Generates random routes if no location specified
+    - Uses available data or general knowledge for specific zones
+    - Format: "📍 Parada 1: [Place] - [Educational reason]"
+  </Accordion>
+  
+  <Accordion title="Empty Context Handling">
+    When `contextData` is empty:
+    - Responds with single concise sentence
+    - Suggests alternative searches
+    - Maintains friendly, helpful tone
+  </Accordion>
+  
+  <Accordion title="Type Classification">
+    Intelligently interprets center types:
+    - "Ludoteca" → Treated as children's space
+    - "museos salas de arte" → "Museo y Salas de Arte"
+    - Uses `tipo` field for accurate classification
+  </Accordion>
+</AccordionGroup>
+
+#### Usage Example
+
+```typescript
+import { getSearchKeywords, getAiResponse } from './services/GeminiService';
+import { findRelevantData } from './services/DataService';
+
+// Complete chat flow
+const handleUserQuery = async (userQuery: string) => {
+  // Step 1: Extract keywords
+  const keywords = await getSearchKeywords(userQuery);
+  
+  // Step 2: Search database
+  const contextData = await findRelevantData(keywords);
+  
+  // Step 3: Generate AI response
+  const aiReply = await getAiResponse(userQuery, contextData);
+  
+  return aiReply;
+};
+
+// Example usage
+const reply = await handleUserQuery("¿Dónde puedo estudiar en La Laguna?");
+console.log(reply);
+// "🎓 He encontrado estos centros educativos en La Laguna:
+// 📍 Universidad de La Laguna - Campus Central
+// 📍 IES Canarias Cabrera Pinto - Instituto Histórico
+// ..."
+```
+
+#### Error Handling
+
+```typescript
+try {
+  const reply = await getAiResponse(query, contextData);
+  console.log(reply);
+} catch (error) {
+  // Function catches errors internally
+  // Returns: "Lo siento, tengo un problema técnico de conexión. 
+  //          ¿Puedes probar de nuevo en unos segundos?"
+}
+```
+
+<Warning>
+  The function returns a fallback error message instead of throwing:
+  
+  **Error Message**: "Lo siento, tengo un problema técnico de conexión. ¿Puedes probar de nuevo en unos segundos?"
+  
+  Check the browser console for detailed error logs.
+</Warning>
+
+---
+
+## Backend Integration
+
+Both functions communicate with Vercel serverless functions that use Google Gemini AI:
+
+### Keywords Endpoint
+- **Model**: `gemini-2.5-flash` (v1beta API)
+- **Environment**: `GEMINI_API_KEY` required
+- **CORS**: Enabled for all origins
+- **Method**: POST only
+
+### Chat Endpoint
+- **Model**: `gemini-2.5-flash` (v1beta API)
+- **Environment**: `GEMINI_API_KEY` required
+- **CORS**: Enabled for all origins
+- **Method**: POST only
+- **Prompt Engineering**: Specialized for educational/cultural context
+
+<CodeGroup>
+
+```typescript TypeScript Client
+import { getSearchKeywords, getAiResponse } from './services/GeminiService';
+
+const query = "Ruta por museos de Santa Cruz";
+const keywords = await getSearchKeywords(query);
+const data = await findRelevantData(keywords);
+const response = await getAiResponse(query, data);
+```
+
+```javascript Backend (keywords.js)
+// Vercel serverless function
+const { userQuery } = req.body;
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+const model = genAI.getGenerativeModel({ 
+  model: "gemini-2.5-flash" 
+}, { 
+  apiVersion: "v1beta" 
+});
+```
+
+```javascript Backend (chat.js)
+// Vercel serverless function
+const { userQuery, contextData } = req.body;
+const contextText = contextData.length > 0 
+  ? `Datos del Cabildo de Tenerife encontrados: ${JSON.stringify(contextData)}`
+  : "No se han encontrado centros específicos";
+```
+
+</CodeGroup>
+
+## Error Scenarios
+
+| Scenario | Behavior |
+|----------|----------|
+| Network failure | Returns fallback keywords/message |
+| Invalid API key | Logged to console, fallback returned |
+| Malformed request | Backend returns 405/500, function catches |
+| Empty query | Processed normally, may return generic keywords |
+| API timeout | Caught as error, fallback returned |
+
+## Implementation Notes
+
+<Card title="Rate Limiting" icon="clock">
+  Google Gemini API has rate limits. Consider implementing:
+  - Request debouncing on client side
+  - Caching for common queries
+  - Fallback responses for quota exceeded
+</Card>
+
+<Card title="API Key Security" icon="lock">
+  The `GEMINI_API_KEY` is stored as Vercel environment variable:
+  - Never exposed to client
+  - Serverless functions act as proxy
+  - CORS enabled for frontend access
+</Card>
+
+<Card title="Response Format" icon="message">
+  AI responses are optimized for chat UI:
+  - No markdown formatting (plain text + emojis)
+  - Compact, scannable lists
+  - Always includes follow-up engagement
+</Card>
+
+## Related
+
+- [DataService API](/api/services/data-service) - Local data querying
+- [Backend API - Chat](/api/backend/chat) - Chat endpoint implementation
+- [Backend API - Keywords](/api/backend/keywords) - Keywords endpoint implementation

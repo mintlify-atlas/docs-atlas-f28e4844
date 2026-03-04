@@ -1,0 +1,237 @@
+---
+title: CategoryGrid
+description: Interactive grid displaying educational and cultural center categories with navigation to filtered map views
+---
+
+## Overview
+
+The CategoryGrid component displays a visually rich grid of educational and cultural categories. Each category card includes an icon, background image, and navigates to a filtered map view when clicked.
+
+### Key Features
+
+- **Visual Category Cards**: Rich cards with background images and icons
+- **Network Status Check**: Validates connectivity before navigation
+- **Accessibility**: Full ARIA support with descriptive labels
+- **Responsive Grid**: Adapts to different screen sizes
+- **Error Feedback**: Toast notifications for network issues
+
+## Category Interface
+
+Location: `home/CategoryGrid.tsx:15-21`
+
+```typescript
+interface Category {
+  id: string;
+  name: string;
+  name_json: string;
+  icon: LucideIcon;
+  image: string;
+}
+```
+
+<ParamField path="id" type="string" required>
+  Unique identifier for the category
+</ParamField>
+
+<ParamField path="name" type="string" required>
+  Display name shown on the card (e.g., "Educación Infantil y Primaria")
+</ParamField>
+
+<ParamField path="name_json" type="string" required>
+  Search parameter used in API queries (e.g., "enseñanza infantil y primaria")
+</ParamField>
+
+<ParamField path="icon" type="LucideIcon" required>
+  Lucide React icon component to display on the card
+</ParamField>
+
+<ParamField path="image" type="string" required>
+  Background image URL for the category card
+</ParamField>
+
+## Available Categories
+
+Location: `home/CategoryGrid.tsx:23-80`
+
+The component includes 8 predefined categories:
+
+### Educational Categories
+
+1. **Educación Infantil y Primaria** (`School` icon)
+   - Primary and infant education centers
+   - Search term: "enseñanza infantil y primaria"
+
+2. **Enseñanza Secundaria** (`GraduationCap` icon)
+   - Secondary education institutions
+   - Search term: "enseñanza secundaria"
+
+3. **Enseñanza Especializada** (`Users` icon)
+   - Special education centers
+   - Search term: "enseñanza especial"
+
+4. **Enseñanza Universitaria** (`GraduationCap` icon)
+   - University education
+   - Search term: "enseñanza universitaria"
+
+5. **Formación Profesional** (`BriefcaseBusiness` icon)
+   - Professional training centers
+   - Search term: "enseñanza profesional"
+
+### Cultural Categories
+
+6. **Biblioteca** (`Library` icon)
+   - Libraries and ludotecas
+   - Search term: "biblioteca ludoteca"
+
+7. **Museos** (`Landmark` icon)
+   - Museums and art galleries
+   - Search term: "museos salas de arte"
+
+8. **Centros Culturales** (`Palette` icon)
+   - Cultural centers
+   - Search term: "centro cultural"
+
+## Navigation Flow
+
+Location: `home/CategoryGrid.tsx:95-102`
+
+```typescript
+const handleCategoryClick = async (categoryName: string) => {
+  const status = await Network.getStatus();
+  if (!status.connected) {
+    setNetworkError(true);
+    return;
+  }
+  navigate(`/mapa?tema=${encodeURIComponent(categoryName)}`);
+};
+```
+
+### Navigation Process
+
+1. User clicks a category card
+2. System checks network connectivity
+3. If offline: Shows error toast for 3 seconds
+4. If online: Navigates to `/mapa` with theme filter
+5. Map page loads filtered results for selected category
+
+## Network Error Handling
+
+Location: `home/CategoryGrid.tsx:85-93`
+
+```typescript
+useEffect(() => {
+  let timeoutId: number;
+  if (networkError) {
+    timeoutId = window.setTimeout(() => setNetworkError(false), 3000);
+  }
+  return () => window.clearTimeout(timeoutId);
+}, [networkError]);
+```
+
+Error toast automatically disappears after 3 seconds.
+
+## Card Structure
+
+Location: `home/CategoryGrid.tsx:118-136`
+
+Each category card consists of:
+
+```tsx
+<button
+  type="button"
+  className="category-card"
+  onClick={() => handleCategoryClick(name_json)}
+  aria-label={`Explorar centros de ${name}`}
+>
+  <div className="card-bg" style={{ backgroundImage: `url(${image})` }} />
+  <div className="card-overlay" />
+  <div className="card-content">
+    <Icon className="card-icon" color="#1367d3" />
+    <span className="card-name">{name}</span>
+  </div>
+</button>
+```
+
+### Visual Layers
+
+1. **Background Image**: Category-specific visual
+2. **Overlay**: Semi-transparent layer for contrast
+3. **Content**: Icon and category name
+
+## Accessibility Features
+
+### Semantic HTML
+
+Location: `home/CategoryGrid.tsx:111-114`
+
+```tsx
+<section className="category-section" aria-labelledby="category-grid-heading">
+  <h2 className="category-title" id="category-grid-heading">
+    Búsqueda por temas:
+  </h2>
+```
+
+Uses proper heading hierarchy and section labeling.
+
+### Descriptive Labels
+
+Location: `home/CategoryGrid.tsx:122`
+
+```tsx
+aria-label={`Explorar centros de ${name}`}
+```
+
+Each button has a clear, descriptive label for screen readers.
+
+### List Structure
+
+Location: `home/CategoryGrid.tsx:115`
+
+```tsx
+<ul className="category-grid" role="list">
+```
+
+Uses semantic list structure for proper navigation.
+
+## Usage Example
+
+```tsx
+import CategoryGrid from './components/home/CategoryGrid';
+import { BrowserRouter } from 'react-router-dom';
+
+function HomePage() {
+  return (
+    <BrowserRouter>
+      <div className="home-page">
+        <h1>Descubre Tenerife</h1>
+        <CategoryGrid />
+      </div>
+    </BrowserRouter>
+  );
+}
+```
+
+## Styling
+
+The component uses:
+- `CategoryGrid.css` - Grid layout, card styles, and animations
+- `Toast.css` - Error notification styles
+
+## Dependencies
+
+- `react` - Core library
+- `react-router-dom` - Navigation (useNavigate)
+- `@capacitor/network` - Network status detection
+- `lucide-react` - Icon components
+
+## Image Assets
+
+Required image imports:
+- `primary-school.webp`
+- `secondary-school.webp`
+- `special-education.webp`
+- `university.webp`
+- `professional-formation.webp`
+- `library.webp`
+- `museum.webp`
+- `theater.webp`

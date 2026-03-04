@@ -1,0 +1,347 @@
+---
+title: Building for Mobile
+description: Build and deploy GeoLearn Tenerife for iOS and Android using Capacitor
+---
+
+## Overview
+
+GeoLearn Tenerife uses Capacitor 8.1.0 to build native iOS and Android applications from the React web application. This guide covers the complete build process for both platforms.
+
+## Prerequisites
+
+### For iOS Development
+
+- macOS with Xcode 15 or later
+- iOS 13.0+ deployment target
+- Apple Developer account for app signing
+- CocoaPods installed (`sudo gem install cocoapods`)
+
+### For Android Development
+
+- Android Studio
+- Android SDK (API level 22 or higher)
+- Java Development Kit (JDK) 17
+- Gradle 8.0+
+
+## Initial Setup
+
+<Steps>
+  <Step title="Install Dependencies">
+    Install all npm dependencies including Capacitor:
+
+    ```bash
+    npm install
+    ```
+
+    This installs the following Capacitor packages:
+    - `@capacitor/core` (v8.1.0)
+    - `@capacitor/cli` (v8.1.0)
+    - `@capacitor/ios` (v8.1.0)
+    - `@capacitor/android` (v8.1.0)
+    - Platform-specific plugins (Geolocation, Filesystem, etc.)
+  </Step>
+
+  <Step title="Build the Web Application">
+    Build the optimized production web bundle:
+
+    ```bash
+    npm run build
+    ```
+
+    This creates the `dist/` directory with the compiled web assets that Capacitor will bundle into native apps.
+  </Step>
+
+  <Step title="Sync Capacitor">
+    Copy web assets and sync native projects:
+
+    ```bash
+    npx cap sync
+    ```
+
+    This command:
+    - Copies web assets from `dist/` to native projects
+    - Updates native dependencies
+    - Installs Capacitor plugins
+  </Step>
+</Steps>
+
+## Building for iOS
+
+<Steps>
+  <Step title="Open iOS Project">
+    Open the iOS project in Xcode:
+
+    ```bash
+    npx cap open ios
+    ```
+
+    This opens `ios/App/App.xcodeproj` in Xcode.
+  </Step>
+
+  <Step title="Configure Code Signing">
+    In Xcode:
+    1. Select the **App** target
+    2. Go to **Signing & Capabilities** tab
+    3. Select your **Team** from the dropdown
+    4. Ensure **Automatically manage signing** is checked
+    5. Verify the **Bundle Identifier** matches: `com.geolearn.tenerife`
+  </Step>
+
+  <Step title="Select Build Destination">
+    Choose your target device or simulator from the device dropdown in Xcode's toolbar.
+  </Step>
+
+  <Step title="Build and Run">
+    Click the **Run** button (⌘R) or select **Product > Run** to build and launch the app.
+
+    For a release build:
+    1. Select **Product > Archive**
+    2. Once complete, the Organizer window opens
+    3. Click **Distribute App** to submit to App Store or create an IPA
+  </Step>
+</Steps>
+
+<Warning>
+  iOS builds require a Mac with Xcode. Cross-platform iOS builds are not supported.
+</Warning>
+
+### iOS Build Configuration
+
+The iOS app is configured with:
+- **Project Location**: `ios/App/App.xcodeproj`
+- **App Name**: GeoLearn Tenerife
+- **Bundle ID**: com.geolearn.tenerife
+- **Swift Package Manager**: Uses CapApp-SPM for dependency management
+
+### iOS Code Signing Requirements
+
+<Steps>
+  <Step title="Development Builds">
+    - Requires Apple Developer account (free or paid)
+    - Automatically managed signing works for development
+    - Can deploy to registered devices via Xcode
+  </Step>
+
+  <Step title="TestFlight Distribution">
+    - Requires paid Apple Developer Program membership ($99/year)
+    - Create an App Store Connect record for the app
+    - Archive the app and upload via Xcode Organizer
+  </Step>
+
+  <Step title="App Store Release">
+    - Same requirements as TestFlight
+    - Submit for App Store review after TestFlight testing
+    - Requires app screenshots, description, and privacy policy
+  </Step>
+</Steps>
+
+## Building for Android
+
+<Note>
+  Android platform support is configured in `package.json` but the `android/` directory may need to be generated if not present.
+</Note>
+
+<Steps>
+  <Step title="Add Android Platform (if needed)">
+    If the `android/` directory doesn't exist:
+
+    ```bash
+    npx cap add android
+    ```
+  </Step>
+
+  <Step title="Sync Android Project">
+    Sync the web assets and plugins:
+
+    ```bash
+    npx cap sync android
+    ```
+  </Step>
+
+  <Step title="Open Android Studio">
+    Open the Android project:
+
+    ```bash
+    npx cap open android
+    ```
+
+    This opens the project in Android Studio.
+  </Step>
+
+  <Step title="Build Debug APK">
+    In Android Studio:
+    1. Select **Build > Build Bundle(s) / APK(s) > Build APK(s)**
+    2. Wait for Gradle build to complete
+    3. Find the APK in `android/app/build/outputs/apk/debug/`
+
+    Or via command line:
+
+    ```bash
+    cd android
+    ./gradlew assembleDebug
+    ```
+  </Step>
+
+  <Step title="Build Release APK">
+    For a signed release build:
+
+    ```bash
+    cd android
+    ./gradlew assembleRelease
+    ```
+
+    The APK will be in `android/app/build/outputs/apk/release/`.
+  </Step>
+</Steps>
+
+### Android App Signing
+
+For release builds, you need a signing keystore:
+
+<Steps>
+  <Step title="Generate Keystore">
+    ```bash
+    keytool -genkey -v -keystore my-release-key.keystore \
+      -alias geolearn-tenerife -keyalg RSA -keysize 2048 \
+      -validity 10000
+    ```
+  </Step>
+
+  <Step title="Configure Gradle">
+    Add to `android/app/build.gradle`:
+
+    ```gradle
+    android {
+      signingConfigs {
+        release {
+          storeFile file("my-release-key.keystore")
+          storePassword "your-password"
+          keyAlias "geolearn-tenerife"
+          keyPassword "your-password"
+        }
+      }
+      buildTypes {
+        release {
+          signingConfig signingConfigs.release
+        }
+      }
+    }
+    ```
+  </Step>
+
+  <Step title="Build Signed APK">
+    ```bash
+    cd android
+    ./gradlew assembleRelease
+    ```
+  </Step>
+</Steps>
+
+<Warning>
+  Never commit your keystore file or passwords to version control. Store them securely and use environment variables or secure secret management.
+</Warning>
+
+## Platform-Specific Considerations
+
+### iOS Specific
+
+- **Scroll Behavior**: Disabled by default (`scrollEnabled: false` in capacitor.config.ts)
+- **Content Inset**: Set to automatic for proper safe area handling
+- **Status Bar**: Light content style with overlay on web view
+- **Splash Screen**: Black background with 10-second duration
+
+### Android Specific
+
+- **Minimum SDK**: API 22 (Android 5.1)
+- **Target SDK**: Should match latest stable Android version
+- **Permissions**: Automatically configured based on Capacitor plugins used
+
+## Live Reload for Development
+
+For faster development, use live reload:
+
+<Steps>
+  <Step title="Start Dev Server">
+    ```bash
+    npm run dev
+    ```
+
+    Note your local IP address (e.g., `192.168.1.100`).
+  </Step>
+
+  <Step title="Configure Capacitor">
+    Add to `capacitor.config.ts` temporarily:
+
+    ```typescript
+    const config: CapacitorConfig = {
+      server: {
+        url: 'http://192.168.1.100:5173',
+        cleartext: true
+      },
+      // ... rest of config
+    };
+    ```
+  </Step>
+
+  <Step title="Rebuild and Run">
+    ```bash
+    npx cap sync
+    npx cap open ios  # or android
+    ```
+
+    The app will now load content from your dev server.
+  </Step>
+</Steps>
+
+<Warning>
+  Remove the `server` configuration before building production releases.
+</Warning>
+
+## Capacitor Plugins Used
+
+GeoLearn Tenerife uses the following Capacitor plugins:
+
+- **@capacitor/geolocation** (v8.1.0) - GPS location tracking
+- **@capacitor/filesystem** (v8.1.2) - Local file storage
+- **@capacitor/network** (v8.0.1) - Network status monitoring
+- **@capacitor/splash-screen** (v8.0.1) - Launch screen control
+- **@capacitor/status-bar** (v8.0.1) - Status bar styling
+- **@capacitor/share** (v8.0.1) - Native share functionality
+- **@capacitor/dialog** (v8.0.1) - Native dialogs
+- **@capacitor/browser** (v8.0.1) - In-app browser
+
+## Build Troubleshooting
+
+### iOS Issues
+
+**Pod Install Failures**
+```bash
+cd ios/App
+pod repo update
+pod install --repo-update
+```
+
+**Code Signing Errors**
+- Verify your Apple Developer account is properly configured
+- Check that Bundle Identifier matches your App ID
+- Ensure provisioning profiles are up to date
+
+### Android Issues
+
+**Gradle Build Failures**
+```bash
+cd android
+./gradlew clean
+./gradlew build
+```
+
+**SDK Not Found**
+- Open Android Studio and install missing SDK components
+- Set `ANDROID_HOME` environment variable
+
+## Next Steps
+
+After building successfully:
+- Review [Configuration](/deployment/configuration) for environment-specific settings
+- Test on physical devices for location and offline features
+- Submit to app stores following platform guidelines

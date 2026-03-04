@@ -1,0 +1,157 @@
+---
+title: Introduction
+description: Learn about GeoLearn Tenerife, a mobile application for discovering educational and cultural centers across Tenerife
+---
+
+## What is GeoLearn Tenerife?
+
+GeoLearn Tenerife is a comprehensive mobile application that helps you discover and explore educational and cultural centers across the island of Tenerife. Built with modern web technologies and wrapped as a native mobile app, it provides an interactive map experience, AI-powered assistance, and detailed data analytics.
+
+<Note>
+GeoLearn Tenerife is powered by open data from the Cabildo de Tenerife, ensuring accurate and up-to-date information about educational and cultural facilities.
+</Note>
+
+## Target audience
+
+GeoLearn Tenerife is designed for:
+
+- **Students and families** looking for educational institutions (primary, secondary, universities, professional formation)
+- **Tourists and residents** seeking cultural experiences (museums, libraries, cultural centers)
+- **Researchers and planners** analyzing the distribution of educational and cultural resources
+- **Educators** exploring partnership opportunities with other institutions
+
+## Key use cases
+
+<CardGroup cols={2}>
+  <Card title="Find nearby centers" icon="location-dot">
+    Use GPS location to discover educational and cultural facilities near you, with public transport information
+  </Card>
+  <Card title="AI-powered search" icon="robot">
+    Ask LearnBot natural language questions like "¿Museos en La Laguna?" to get intelligent recommendations
+  </Card>
+  <Card title="Browse by category" icon="grid">
+    Filter centers by type: schools, universities, libraries, museums, and cultural centers
+  </Card>
+  <Card title="Data insights" icon="chart-line">
+    Explore statistics and comparisons across municipalities with interactive dashboards
+  </Card>
+</CardGroup>
+
+## Technology stack
+
+GeoLearn Tenerife leverages modern web and mobile technologies:
+
+### Frontend framework
+
+```tsx src/app/App.tsx
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { Suspense, lazy } from 'react';
+import { SplashScreen } from '@capacitor/splash-screen';
+
+const TenerifeMap = lazy(() => import('../pages/TenerifeMap'));
+const Dashboard = lazy(() => import('../pages/Dashboard'));
+const Home = lazy(() => import('../pages/Home'));
+```
+
+**React 19** - Modern UI framework with hooks and concurrent features
+- Component-based architecture for reusability
+- Lazy loading for optimal performance
+- React Router for seamless navigation
+
+### Mobile capabilities
+
+```typescript capacitor.config.ts
+const config: CapacitorConfig = {
+  appId: 'com.geolearn.tenerife',
+  appName: 'GeoLearn Tenerife',
+  webDir: 'dist',
+  plugins: {
+    SplashScreen: { launchShowDuration: 10000 },
+    StatusBar: { overlaysWebView: true }
+  }
+};
+```
+
+**Capacitor 8** - Cross-platform native runtime
+- Native features: GPS, Browser, Network status, Share, Dialog
+- iOS and Android support
+- File system access for offline capabilities
+
+### Interactive mapping
+
+**Leaflet 1.9** - Open-source mapping library
+- Interactive map with satellite and standard views
+- Custom markers with clustering (react-leaflet-cluster)
+- Real-time GPS tracking and location services
+
+### AI assistant
+
+```tsx src/components/home/ChatBot.tsx
+const handleSend = async () => {
+  const cleanKeywords = await getSearchKeywords(userQuery);
+  const contextData = await findRelevantData(cleanKeywords);
+  const aiText = await getAiResponse(userQuery, contextData);
+  setMessages(prev => [...prev, { text: aiText, isBot: true }]);
+};
+```
+
+**Google Gemini AI** - Generative AI for natural language understanding
+- Keyword extraction from user queries
+- Context-aware responses about Tenerife centers
+- Intelligent search recommendations
+
+### Data visualization
+
+**Recharts 3** - Composable charting library
+- Interactive pie charts for activity distribution
+- Bar charts for municipality comparisons
+- Responsive design for mobile and desktop
+
+### Build tools
+
+**Vite 7** - Next-generation build tool
+- Lightning-fast HMR (Hot Module Replacement)
+- Optimized production builds
+- Image optimization plugins
+
+## Getting started
+
+Ready to explore GeoLearn Tenerife? Check out these resources:
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="rocket" href="/getting-started/installation">
+    Get the app running locally in minutes
+  </Card>
+  <Card title="Features" icon="sparkles" href="/features">
+    Explore all capabilities in detail
+  </Card>
+  <Card title="Development" icon="code" href="/getting-started/development">
+    Learn about the architecture and components
+  </Card>
+  <Card title="API Reference" icon="book" href="/api/services/data-service">
+    Dive into the API documentation
+  </Card>
+</CardGroup>
+
+<Warning>
+The AI-powered LearnBot requires an active internet connection to function. Make sure network access is available when using chat features.
+</Warning>
+
+## Data source
+
+All center data comes from the **Cabildo de Tenerife's open data portal**, providing:
+
+- Over 100+ educational and cultural centers
+- Real-time location coordinates (GeoJSON format)
+- Detailed information: addresses, contact, activities
+- Regular updates to maintain accuracy
+
+## What's next?
+
+Explore the comprehensive feature set:
+
+- Interactive mapping with GPS tracking
+- LearnBot AI assistant for intelligent search
+- Data dashboards with municipality comparisons
+- Public transport integration
+- Offline-capable architecture

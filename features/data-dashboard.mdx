@@ -1,0 +1,599 @@
+---
+title: "Data Dashboard"
+description: "Comprehensive analytics dashboard with interactive charts, statistics, and data visualization using Recharts for Tenerife's cultural centers"
+---
+
+## Overview
+
+The Data Dashboard provides a comprehensive analytics interface for exploring statistics about educational and cultural centers across Tenerife. Built with Recharts, it offers interactive visualizations, filterable data tables, and real-time statistics.
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Interactive Charts" icon="chart-pie">
+    Visualize data distribution with pie charts, bar charts, and comparative graphs
+  </Card>
+  
+  <Card title="KPI Cards" icon="gauge-high">
+    Real-time statistics showing total centers, leading municipality, diversity, and favorites
+  </Card>
+  
+  <Card title="Advanced Filtering" icon="filter">
+    Filter data by municipality, center type, and search by name
+  </Card>
+  
+  <Card title="Data Table" icon="table">
+    Sortable, searchable table with detailed center information
+  </Card>
+</CardGroup>
+
+## Dashboard Components
+
+### Main Dashboard Page
+
+The dashboard page structure (`src/pages/Dashboard.tsx:15-149`):
+
+```tsx
+const Dashboard: React.FC = () => {
+  const [features, setFeatures] = useState<any[]>([]);
+  const [filterMunicipio, setFilterMunicipio] = useState('Todos');
+  const [filterTipo, setFilterTipo] = useState('Todos');
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // Load data from GeoJSON
+  useEffect(() => {
+    const loadDataFromLocal = async () => {
+      try {
+        const response = await fetch('/data/centros-educativos-y-culturales.geojson');
+        const geojsonData = await response.json();
+        setFeatures(geojsonData.features || []);
+      } catch (err) {
+        setError("Error al cargar los datos");
+      }
+    };
+    loadDataFromLocal();
+  }, []);
+
+  return (
+    <div className="dashboard-container">
+      <header className="dashboard-header">
+        {/* Filters and controls */}
+      </header>
+      
+      <StatCards features={features} selectedActivity={filterTipo} />
+      <DashboardCharts features={features} filterMunicipio={filterMunicipio} filterTipo={filterTipo} />
+      <CenterDetailsTable data={listaTotalFiltrada} searchTerm={searchTerm} onSearchChange={setSearchTerm} />
+    </div>
+  );
+};
+```
+
+### Filter Controls
+
+Global filters for municipality and center type (`src/pages/Dashboard.tsx:105-120`):
+
+```tsx
+<div className="group-control" role="search" aria-label="Filtros globales del panel">
+  <CustomSelect
+    value={filterMunicipio}
+    onChange={setFilterMunicipio}
+    options={municipiosUnicos}
+    icon={MapPin}
+    defaultLabel="Todos los Municipios"
+  />
+  <CustomSelect
+    value={filterTipo}
+    onChange={setFilterTipo}
+    options={tiposUnicos}
+    icon={Activity}
+    defaultLabel="Todos los Tipos"
+  />
+</div>
+```
+
+<Info>
+Filters are dynamically generated from the GeoJSON data, ensuring they always reflect the current dataset.
+</Info>
+
+## Statistics Cards (KPIs)
+
+### StatCards Component
+
+Displays key performance indicators (`src/components/dashboard/StatCards.tsx:10-118`):
+
+```tsx
+const StatCards: React.FC<StatCardsProps> = ({ features, selectedActivity = 'Todos' }) => {
+  const [favCount, setFavCount] = useState(0);
+
+  // Calculate statistics
+  const stats = useMemo(() => {
+    const total = features.length;
+
+    // Find municipality with most centers
+    const municipiosMap: Record<string, number> = {};
+    features.forEach(f => {
+      const m = f.properties?.municipio_nombre;
+      if (m) municipiosMap[m] = (municipiosMap[m] || 0) + 1;
+    });
+
+    let maxCentros = 0;
+    let municipioLider = 'Ninguno';
+    Object.entries(municipiosMap).forEach(([nombre, conteo]) => {
+      if (conteo > maxCentros) {
+        maxCentros = conteo;
+        municipioLider = nombre;
+      }
+    });
+
+    // Count unique activity types
+    const tiposUnicos = new Set(
+      features.map(f => f.properties?.actividad_tipo).filter(Boolean)
+    );
+
+    return {
+      total,
+      municipioLider,
+      diversidad: tiposUnicos.size,
+      totalFavs: favCount,
+    };
+  }, [features, favCount, selectedActivity]);
+
+  const cards = [
+    {
+      label: 'Total de Centros',
+      value: stats.total,
+      icon: <Building2 size={36} />,
+      color: '#0ea5e9',
+    },
+    {
+      label: 'Municipio Líder',
+      value: stats.municipioLider,
+      icon: <Trophy size={36} />,
+      color: '#e67e22',
+    },
+    {
+      label: 'Diversidad Cultural',
+      value: `${stats.diversidad} Categorías`,
+      icon: <LayoutGrid size={36} />,
+      color: '#9b59b6',
+    },
+    {
+      label: 'Favoritos Guardados',
+      value: stats.totalFavs,
+      icon: <Heart size={36} />,
+      color: '#ff4757',
+    },
+  ];
+
+  return (
+    <section className="kpi-grid">
+      {cards.map((card, index) => (
+        <article key={index} className="kpi-card glass">
+          <div className="kpi-icon" style={{ color: card.color }}>
+            {card.icon}
+          </div>
+          <div>
+            <span className="kpi-label">{card.label}</span>
+            <span className="kpi-value">{card.value}</span>
+          </div>
+        </article>
+      ))}
+    </section>
+  );
+};
+```
+
+<Tip>
+The favorites count updates in real-time by listening to localStorage changes, syncing across all dashboard instances.
+</Tip>
+
+## Interactive Charts
+
+### Activity Distribution Pie Chart
+
+Shows the breakdown of centers by activity type (`src/components/dashboard/ActivityPieChart.tsx:12-139`):
+
+```tsx
+const ActivityPieChart: React.FC<ActivityPieChartProps> = ({ 
+  features, 
+  filterMunicipio 
+}) => {
+  const [showList, setShowList] = useState(false);
+
+  const dataDona = useMemo(() => {
+    const filtrados = filterMunicipio === 'Todos'
+      ? features
+      : features.filter(f => f.properties?.municipio_nombre === filterMunicipio);
+
+    const counts: Record<string, number> = {};
+    filtrados.forEach(f => {
+      const t = f.properties?.actividad_tipo;
+      if (t) {
+        const name = formatTitleCase(t);
+        counts[name] = (counts[name] || 0) + 1;
+      }
+    });
+
+    return Object.entries(counts)
+      .map(([name, value]) => ({ name, value }))
+      .sort((a, b) => b.value - a.value);
+  }, [features, filterMunicipio]);
+
+  return (
+    <section className="chart-wrapper glass dona-container">
+      <ResponsiveContainer width="100%" height="100%">
+        <PieChart>
+          <Pie
+            data={dataDona}
+            innerRadius={70}
+            outerRadius={100}
+            paddingAngle={5}
+            dataKey="value"
+            nameKey="name"
+          >
+            {dataDona.map((entry, index) => (
+              <Cell
+                key={`cell-${index}`}
+                fill={ACTIVIDAD_COLORS[entry.name] || ACTIVIDAD_COLORS.Default}
+              />
+            ))}
+          </Pie>
+          <Tooltip contentStyle={{ borderRadius: '10px', border: 'none' }} />
+          <Legend
+            layout="vertical"
+            align="right"
+            verticalAlign="middle"
+            iconType="circle"
+          />
+        </PieChart>
+      </ResponsiveContainer>
+    </section>
+  );
+};
+```
+
+<Tabs>
+  <Tab title="Desktop View">
+    Displays a full donut chart with external legend showing all categories and counts.
+  </Tab>
+  <Tab title="Mobile View">
+    Offers a toggle between chart view and a simplified list view for better mobile readability.
+  </Tab>
+</Tabs>
+
+### Municipality Bar Chart
+
+Compares centers across municipalities:
+
+```tsx
+const TopMunicipiosBarChart: React.FC<TopMunicipiosBarChartProps> = ({ 
+  features, 
+  filterTipo 
+}) => {
+  const dataBarras = useMemo(() => {
+    const filtrados = filterTipo === 'Todos'
+      ? features
+      : features.filter(f => f.properties?.actividad_tipo === filterTipo);
+
+    const countsMap: Record<string, number> = {};
+    filtrados.forEach(f => {
+      const muni = f.properties?.municipio_nombre;
+      if (muni) countsMap[muni] = (countsMap[muni] || 0) + 1;
+    });
+
+    return Object.entries(countsMap)
+      .map(([muni, total]) => ({ municipio: muni, total }))
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 10);
+  }, [features, filterTipo]);
+
+  return (
+    <ResponsiveContainer width="100%" height="100%">
+      <BarChart data={dataBarras} layout="vertical">
+        <CartesianGrid strokeDasharray="3 3" />
+        <XAxis type="number" />
+        <YAxis dataKey="municipio" type="category" width={150} />
+        <Tooltip />
+        <Bar dataKey="total" fill="#0ea5e9" />
+      </BarChart>
+    </ResponsiveContainer>
+  );
+};
+```
+
+<Note>
+The bar chart is limited to the top 10 municipalities for better readability and performance.
+</Note>
+
+## Data Table
+
+### Center Details Table
+
+Searchable and filterable table of all centers:
+
+```tsx
+const CenterDetailsTable: React.FC<CenterDetailsTableProps> = ({ 
+  data, 
+  searchTerm, 
+  onSearchChange 
+}) => {
+  return (
+    <section className="table-container">
+      <div className="table-header">
+        <h2>Listado de Centros</h2>
+        <input
+          type="search"
+          placeholder="Buscar por nombre..."
+          value={searchTerm}
+          onChange={(e) => onSearchChange(e.target.value)}
+          className="table-search"
+        />
+      </div>
+      
+      <table className="data-table">
+        <thead>
+          <tr>
+            <th>Nombre</th>
+            <th>Tipo</th>
+            <th>Municipio</th>
+            <th>Teléfono</th>
+            <th>Dirección</th>
+          </tr>
+        </thead>
+        <tbody>
+          {data.map((center, index) => (
+            <tr key={index}>
+              <td>{center.properties.nombre}</td>
+              <td>{center.properties.actividad_tipo}</td>
+              <td>{center.properties.municipio_nombre}</td>
+              <td>{center.properties.telefono || 'N/A'}</td>
+              <td>{center.properties.direccion || 'N/A'}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </section>
+  );
+};
+```
+
+## Municipality Comparator
+
+Advanced feature for comparing statistics between municipalities:
+
+```tsx
+const MunicipioComparator: React.FC<MunicipioComparatorProps> = ({ features }) => {
+  const [selectedMunis, setSelectedMunis] = useState<string[]>([]);
+
+  const comparisonData = useMemo(() => {
+    return selectedMunis.map(muni => {
+      const filtered = features.filter(
+        f => f.properties?.municipio_nombre === muni
+      );
+      
+      return {
+        municipio: muni,
+        total: filtered.length,
+        museos: filtered.filter(f => 
+          f.properties?.actividad_tipo?.includes('museo')
+        ).length,
+        bibliotecas: filtered.filter(f => 
+          f.properties?.actividad_tipo?.includes('biblioteca')
+        ).length,
+      };
+    });
+  }, [features, selectedMunis]);
+
+  return (
+    <section className="comparator-container">
+      <h2>Comparador de Municipios</h2>
+      <MultiSelect
+        options={municipiosList}
+        selected={selectedMunis}
+        onChange={setSelectedMunis}
+      />
+      <ComparisonChart data={comparisonData} />
+    </section>
+  );
+};
+```
+
+## Recharts Integration
+
+### Chart Configuration
+
+Color scheme and styling constants:
+
+```typescript
+export const ACTIVIDAD_COLORS: Record<string, string> = {
+  'Museos y Salas de Arte': '#e74c3c',
+  'Biblioteca y Ludoteca': '#f1c40f',
+  'Guarderías y Centros Infantiles': '#3498db',
+  'Centros Culturales': '#9b59b6',
+  'Enseñanza': '#2ecc71',
+  'Default': '#95a5a6',
+};
+```
+
+### Responsive Design
+
+Charts adapt to screen size:
+
+```tsx
+const [windowWidth, setWindowWidth] = useState(() => window.innerWidth);
+
+useEffect(() => {
+  const onResize = () => setWindowWidth(window.innerWidth);
+  window.addEventListener('resize', onResize);
+  return () => window.removeEventListener('resize', onResize);
+}, []);
+
+const isMobile = windowWidth <= 480;
+```
+
+## Accessibility Features
+
+### Screen Reader Support
+
+Hidden text descriptions for charts:
+
+```tsx
+<ul className="sr-only" aria-label="Desglose numérico de centros por categoría">
+  {dataDona.map((entry, index) => (
+    <li key={`sr-dona-${index}`} role="text">
+      La actividad formativa o cultural de {entry.name}, 
+      comprende un total de {entry.value} centros a tu disposición.
+    </li>
+  ))}
+</ul>
+```
+
+### ARIA Labels
+
+Proper labeling for all interactive elements:
+
+```tsx
+<section 
+  className="kpi-grid"
+  aria-label="Resumen de indicadores de centros educativos y culturales"
+>
+  {/* KPI cards */}
+</section>
+```
+
+## Data Filtering Logic
+
+### Combined Filters
+
+Implementation of multi-level filtering (`src/pages/Dashboard.tsx:68-76`):
+
+```tsx
+const listaTotalFiltrada = useMemo(() => {
+  return features.filter(f => {
+    const p = f.properties || {};
+    const matchMun = filterMunicipio === 'Todos' || 
+                     p.municipio_nombre === filterMunicipio;
+    const matchTip = filterTipo === 'Todos' || 
+                     p.actividad_tipo === filterTipo;
+    const matchBus = p.nombre?.toLowerCase().includes(searchTerm.toLowerCase());
+    return matchMun && matchTip && matchBus;
+  });
+}, [features, filterMunicipio, filterTipo, searchTerm]);
+```
+
+<Info>
+Filters are memoized using `useMemo` to prevent unnecessary recalculations and improve performance.
+</Info>
+
+## Network Detection
+
+Dashboard includes connectivity checking for map navigation:
+
+```tsx
+const handleMapClick = async (e: React.MouseEvent) => {
+  e.preventDefault();
+  const status = await Network.getStatus();
+  if (!status.connected) {
+    setNetworkError(true);
+    return;
+  }
+  navigate('/mapa');
+};
+```
+
+## Usage Example
+
+### Basic Integration
+
+```tsx
+import React from 'react';
+import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import Dashboard from './pages/Dashboard';
+
+function App() {
+  return (
+    <BrowserRouter>
+      <Routes>
+        <Route path="/dashboard" element={<Dashboard />} />
+      </Routes>
+    </BrowserRouter>
+  );
+}
+```
+
+### Custom Filter Component
+
+```tsx
+import React from 'react';
+import { MapPin } from 'lucide-react';
+
+interface CustomSelectProps {
+  value: string;
+  onChange: (value: string) => void;
+  options: string[];
+  icon: React.ComponentType;
+  defaultLabel: string;
+}
+
+const CustomSelect: React.FC<CustomSelectProps> = ({
+  value,
+  onChange,
+  options,
+  icon: Icon,
+  defaultLabel,
+}) => {
+  return (
+    <div className="custom-select-wrapper">
+      <Icon size={20} />
+      <select 
+        value={value} 
+        onChange={(e) => onChange(e.target.value)}
+        aria-label={defaultLabel}
+      >
+        <option value="Todos">{defaultLabel}</option>
+        {options.map(opt => (
+          <option key={opt} value={opt}>{opt}</option>
+        ))}
+      </select>
+    </div>
+  );
+};
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Performance" icon="gauge-high">
+    - Use `useMemo` for expensive calculations
+    - Limit chart data points (top 10)
+    - Virtualize large tables
+    - Debounce search input
+  </Card>
+  
+  <Card title="Data Visualization" icon="chart-line">
+    - Use consistent color schemes
+    - Provide tooltips for clarity
+    - Include legends and labels
+    - Ensure charts are responsive
+  </Card>
+  
+  <Card title="Accessibility" icon="universal-access">
+    - Add ARIA labels to charts
+    - Provide text alternatives
+    - Support keyboard navigation
+    - Use semantic HTML
+  </Card>
+  
+  <Card title="User Experience" icon="star">
+    - Show loading states
+    - Handle empty data gracefully
+    - Provide clear filter feedback
+    - Enable data export
+  </Card>
+</CardGroup>
+
+## Related Features
+
+- [Interactive Map](/features/interactive-map) - Visual map interface
+- [LearnBot Assistant](/features/learnbot-assistant) - AI-powered search
+- [Accessibility](/features/accessibility) - Inclusive design features

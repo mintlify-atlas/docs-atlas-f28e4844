@@ -1,122 +1,129 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "Mint Starter Kit",
+  "name": "GeoLearn Tenerife",
+  "theme": "palm",
   "colors": {
-    "primary": "#16A34A",
-    "light": "#07C983",
-    "dark": "#15803D"
+    "primary": "#3b82f6",
+    "light": "#60a5fa",
+    "dark": "#2563eb"
   },
-  "favicon": "/favicon.svg",
+  "favicon": "/favicon.webp",
+  "logo": {
+    "light": "/logo.webp",
+    "dark": "/logo.webp"
+  },
+  "navbar": {
+    "primary": {
+      "type": "github",
+      "href": "https://github.com/Giuseppe21410/GeoLearn-Tenerife-Mobile"
+    }
+  },
+  "footer": {
+    "socials": {
+      "github": "https://github.com/Giuseppe21410/GeoLearn-Tenerife-Mobile"
+    }
+  },
   "navigation": {
     "tabs": [
       {
-        "tab": "Guides",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "Getting started",
+            "group": "Overview",
             "pages": [
-              "index",
-              "quickstart",
-              "development"
+              "introduction",
+              "features"
             ]
           },
           {
-            "group": "Customization",
+            "group": "Getting Started",
             "pages": [
-              "essentials/settings",
-              "essentials/navigation"
+              "getting-started/installation",
+              "getting-started/development",
+              "getting-started/building"
             ]
           },
           {
-            "group": "Writing content",
+            "group": "Core Features",
             "pages": [
-              "essentials/markdown",
-              "essentials/code",
-              "essentials/images",
-              "essentials/reusable-snippets"
+              "features/interactive-map",
+              "features/learnbot-assistant",
+              "features/data-dashboard",
+              "features/accessibility"
             ]
           },
           {
-            "group": "AI tools",
+            "group": "Deployment",
             "pages": [
-              "ai-tools/cursor",
-              "ai-tools/claude-code",
-              "ai-tools/windsurf"
+              "deployment/mobile-build",
+              "deployment/configuration"
             ]
           }
         ]
       },
       {
-        "tab": "API reference",
+        "tab": "Components",
         "groups": [
           {
-            "group": "API documentation",
+            "group": "Map Components",
             "pages": [
-              "api-reference/introduction"
+              "components/map/main-map-view",
+              "components/map/info-panel",
+              "components/map/layer-selector",
+              "components/map/map-search"
             ]
           },
           {
-            "group": "Endpoint examples",
+            "group": "Dashboard Components",
             "pages": [
-              "api-reference/endpoint/get",
-              "api-reference/endpoint/create",
-              "api-reference/endpoint/delete",
-              "api-reference/endpoint/webhook"
+              "components/dashboard/stat-cards",
+              "components/dashboard/charts",
+              "components/dashboard/center-table"
+            ]
+          },
+          {
+            "group": "Home Components",
+            "pages": [
+              "components/home/chatbot",
+              "components/home/category-grid",
+              "components/home/search-form"
+            ]
+          },
+          {
+            "group": "Common Components",
+            "pages": [
+              "components/common/custom-select",
+              "components/common/lazy-image"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Services",
+            "pages": [
+              "api/services/data-service",
+              "api/services/gemini-service"
+            ]
+          },
+          {
+            "group": "Data Structures",
+            "pages": [
+              "api/data/geojson-schema",
+              "api/data/center-properties"
+            ]
+          },
+          {
+            "group": "Utilities",
+            "pages": [
+              "api/utils/map-logic",
+              "api/utils/hooks"
             ]
           }
         ]
       }
-    ],
-    "global": {
-      "anchors": [
-        {
-          "anchor": "Documentation",
-          "href": "https://mintlify.com/docs",
-          "icon": "book-open-cover"
-        },
-        {
-          "anchor": "Blog",
-          "href": "https://mintlify.com/blog",
-          "icon": "newspaper"
-        }
-      ]
-    }
-  },
-  "logo": {
-    "light": "/logo/light.svg",
-    "dark": "/logo/dark.svg"
-  },
-  "navbar": {
-    "links": [
-      {
-        "label": "Support",
-        "href": "mailto:hi@mintlify.com"
-      }
-    ],
-    "primary": {
-      "type": "button",
-      "label": "Dashboard",
-      "href": "https://dashboard.mintlify.com"
-    }
-  },
-  "contextual": {
-    "options": [
-     "copy",
-     "view",
-     "chatgpt",
-     "claude",
-     "perplexity",
-     "mcp",
-     "cursor",
-     "vscode"
-   ]
-  },
-  "footer": {
-    "socials": {
-      "x": "https://x.com/mintlify",
-      "github": "https://github.com/mintlify",
-      "linkedin": "https://linkedin.com/company/mintlify"
-    }
+    ]
   }
 }

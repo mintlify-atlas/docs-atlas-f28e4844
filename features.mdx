@@ -1,0 +1,343 @@
+---
+title: Features
+description: Explore all the features of GeoLearn Tenerife, from interactive maps to AI-powered search
+---
+
+## Overview
+
+GeoLearn Tenerife offers a comprehensive suite of features designed to help you discover and explore educational and cultural centers across Tenerife. From interactive mapping to AI-powered search, every feature is built with user experience in mind.
+
+## Interactive map
+
+The heart of GeoLearn Tenerife is its powerful interactive map interface.
+
+<CardGroup cols={2}>
+  <Card title="Real-time GPS tracking" icon="location-crosshairs">
+    Track your current location and find centers near you with live GPS updates
+  </Card>
+  <Card title="Satellite view" icon="satellite">
+    Switch between standard and satellite map views for better orientation
+  </Card>
+  <Card title="Smart clustering" icon="layer-group">
+    Markers automatically cluster at different zoom levels for better visibility
+  </Card>
+  <Card title="Advanced filters" icon="filter">
+    Filter by activity type and municipality to find exactly what you need
+  </Card>
+</CardGroup>
+
+### Map implementation
+
+```tsx src/pages/TenerifeMap.tsx
+const TenerifeMap: React.FC = () => {
+  const mapRef = useRef<L.Map | null>(null);
+  const {
+    selectedItem,
+    isSatellite,
+    activeLayer,
+    searchResults,
+    activityFilter,
+    userLocation,
+    filteredFeatures
+  } = useTenerifeMapController(mapRef);
+
+  return (
+    <MainMapView
+      mapRef={mapRef}
+      isSatellite={isSatellite}
+      userLocation={userLocation}
+      filteredFeatures={filteredFeatures}
+      onMarkerClick={feature => focusOnFeature(feature)}
+    />
+  );
+};
+```
+
+The map uses **Leaflet** with **react-leaflet** bindings to provide:
+- Custom markers color-coded by activity type
+- Info panels with detailed center information
+- Search functionality with result navigation
+- Layer controls for different data views
+
+<Note>
+The map requires network access to load map tiles. GPS features work offline once location permission is granted.
+</Note>
+
+## LearnBot AI assistant
+
+LearnBot is your intelligent companion for discovering centers across Tenerife.
+
+```tsx src/components/home/ChatBot.tsx
+const [messages, setMessages] = useState<Message[]>([
+  {
+    text: '¡Hola! Soy LearnBot. ¿Qué quieres descubrir hoy sobre centros culturales o educativos en Tenerife?',
+    isBot: true,
+  },
+]);
+```
+
+### How LearnBot works
+
+1. **Natural language processing** - Ask questions in Spanish like "¿Museos en La Laguna?"
+2. **Keyword extraction** - Powered by Google Gemini AI to understand intent
+3. **Context retrieval** - Searches the local GeoJSON database for relevant centers
+4. **Intelligent responses** - Generates helpful answers with specific recommendations
+
+### Example queries
+
+<CodeGroup>
+```text Museums query
+¿Museos en La Laguna?
+```
+
+```text Libraries query
+Bibliotecas cerca de Santa Cruz
+```
+
+```text Education query
+Universidades en Tenerife
+```
+
+```text Cultural route
+Rutas culturales en el norte
+```
+</CodeGroup>
+
+<Warning>
+LearnBot requires an active internet connection to communicate with the Google Gemini AI API. Network status is checked before opening the chat.
+</Warning>
+
+## Category-based browsing
+
+Browse centers by educational or cultural category with an intuitive grid interface.
+
+```tsx src/components/home/CategoryGrid.tsx
+const categories: Category[] = [
+  { name: 'Educación Infantil y Primaria', icon: School },
+  { name: 'Enseñanza Secundaria', icon: GraduationCap },
+  { name: 'Enseñanza Especializada', icon: Users },
+  { name: 'Enseñanza Universitaria', icon: GraduationCap },
+  { name: 'Formación Profesional', icon: BriefcaseBusiness },
+  { name: 'Biblioteca', icon: Library },
+  { name: 'Museos', icon: Landmark },
+  { name: 'Centros Culturales', icon: Palette },
+];
+```
+
+### Available categories
+
+<CardGroup cols={2}>
+  <Card title="Educación Infantil y Primaria" icon="school">
+    Primary and early childhood education centers
+  </Card>
+  <Card title="Enseñanza Secundaria" icon="graduation-cap">
+    Secondary education institutions and high schools
+  </Card>
+  <Card title="Enseñanza Especializada" icon="users">
+    Special education and specialized learning centers
+  </Card>
+  <Card title="Enseñanza Universitaria" icon="building-columns">
+    Universities and higher education facilities
+  </Card>
+  <Card title="Formación Profesional" icon="briefcase">
+    Professional training and vocational schools
+  </Card>
+  <Card title="Biblioteca" icon="book">
+    Public libraries and reading spaces
+  </Card>
+  <Card title="Museos" icon="landmark">
+    Museums and art galleries
+  </Card>
+  <Card title="Centros Culturales" icon="palette">
+    Cultural centers, theaters, and community spaces
+  </Card>
+</CardGroup>
+
+Clicking any category filters the map to show only centers of that type.
+
+## Data dashboard
+
+Access comprehensive analytics and statistics about educational and cultural centers.
+
+```tsx src/pages/Dashboard.tsx
+const Dashboard: React.FC = () => {
+  const [features, setFeatures] = useState<any[]>([]);
+  const [filterMunicipio, setFilterMunicipio] = useState('Todos');
+  const [filterTipo, setFilterTipo] = useState('Todos');
+
+  return (
+    <>
+      <StatCards features={features} selectedActivity={filterTipo} />
+      <DashboardCharts features={features} filterMunicipio={filterMunicipio} />
+      <CenterDetailsTable data={listaTotalFiltrada} />
+      <MunicipioComparator features={features} />
+    </>
+  );
+};
+```
+
+### Dashboard components
+
+**Stat Cards** - Key performance indicators
+```tsx src/components/dashboard/StatCards.tsx
+const cards = [
+  { label: 'Total de Centros', value: stats.filteredCount, icon: Building2 },
+  { label: 'Municipio Líder', value: stats.municipioLider, icon: Trophy },
+  { label: 'Diversidad Cultural', value: `${stats.diversidad} Categorías`, icon: LayoutGrid },
+  { label: 'Favoritos Guardados', value: stats.totalFavs, icon: Heart },
+];
+```
+
+**Interactive Charts**
+- Activity distribution pie charts
+- Municipality comparison bar charts
+- Top municipalities by center count
+- Tag-based category comparisons
+
+**Center Table**
+- Searchable and sortable data table
+- Pagination for large datasets
+- Export capabilities
+- Detailed center information
+
+**Municipality Comparator**
+- Side-by-side municipality analysis
+- Activity type breakdowns
+- Visual comparison charts
+
+<Note>
+All dashboard data is loaded from the local GeoJSON file, so it works offline once initially loaded.
+</Note>
+
+## Public transport integration
+
+Find nearby public transport options to reach educational and cultural centers.
+
+```tsx src/components/map/InfoPanelTransport.tsx
+const InfoPanelTransport: React.FC = ({ nearbyTransport }) => {
+  return (
+    <ul className="transport-container">
+      {nearbyTransport.map((stop, i) => (
+        <a href={stop.url} className="transport-card">
+          <img src={stop.type === 'tranvia' ? BusImg : TranviaImg} />
+          <div className="transport-info">
+            <span>{stop.nombre.toUpperCase()}</span>
+            <small>{stop.distance.toFixed(2)} km</small>
+          </div>
+        </a>
+      ))}
+    </ul>
+  );
+};
+```
+
+### Transport features
+
+- **Bus stops** - Find nearby bus stops with distance information
+- **Tram stations** - Locate tram stops for quick connections
+- **Route links** - Direct links to Google Maps for route planning
+- **Distance calculation** - Accurate distance from selected center
+
+## Search and navigation
+
+Powerful search capabilities help you find exactly what you're looking for.
+
+### Search features
+
+<CardGroup cols={2}>
+  <Card title="Text search" icon="magnifying-glass">
+    Search by center name, municipality, or activity type
+  </Card>
+  <Card title="Filter system" icon="sliders">
+    Combine multiple filters for precise results
+  </Card>
+  <Card title="Result navigation" icon="arrows-left-right">
+    Navigate through search results with next/previous controls
+  </Card>
+  <Card title="Auto-focus" icon="bullseye">
+    Map automatically centers on selected results
+  </Card>
+</CardGroup>
+
+### GPS location
+
+```tsx src/components/home/Introduction.tsx
+const handleMapClick = async (e: React.MouseEvent) => {
+  const status = await Network.getStatus();
+  if (!status.connected) {
+    setNetworkError(true);
+    return;
+  }
+  navigate('/mapa');
+};
+```
+
+The app requests GPS permission to:
+- Show your current location on the map
+- Calculate distances to centers
+- Find nearby facilities automatically
+- Provide location-based recommendations
+
+## Offline capabilities
+
+GeoLearn Tenerife is designed to work with limited connectivity.
+
+### Works offline
+
+- Browse the center database (once loaded)
+- View the interactive map (with cached tiles)
+- Access the data dashboard
+- Use GPS location services
+- View saved favorites
+
+### Requires internet
+
+- LearnBot AI chat features
+- Loading new map tiles
+- Public transport route links
+- Initial data download
+
+<Warning>
+The app checks network status before attempting online features and displays helpful error messages when offline.
+</Warning>
+
+## Accessibility features
+
+GeoLearn Tenerife is built with accessibility in mind:
+
+- **Screen reader support** - ARIA labels and semantic HTML
+- **Keyboard navigation** - Full keyboard access to all features
+- **High contrast** - Readable colors and clear visual hierarchy
+- **Touch-friendly** - Large tap targets for mobile devices
+- **Status announcements** - Live regions for dynamic content updates
+
+## Performance optimizations
+
+```tsx src/app/App.tsx
+const TenerifeMap = lazy(() => import('../pages/TenerifeMap'));
+const Dashboard = lazy(() => import('../pages/Dashboard'));
+const Home = lazy(() => import('../pages/Home'));
+```
+
+- **Lazy loading** - Pages load on demand for faster initial load
+- **Image optimization** - WebP format with lazy loading
+- **Code splitting** - Smaller bundle sizes per route
+- **Marker clustering** - Efficient rendering of hundreds of markers
+- **Suspense boundaries** - Graceful loading states
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Installation" icon="rocket" href="/getting-started/installation">
+    Set up your development environment
+  </Card>
+  <Card title="Development" icon="code" href="/getting-started/development">
+    Learn about the codebase architecture
+  </Card>
+  <Card title="API Reference" icon="book" href="/api/services/data-service">
+    Explore the API documentation
+  </Card>
+  <Card title="Components" icon="puzzle-piece" href="/components/map/main-map-view">
+    Browse the component library
+  </Card>
+</CardGroup>

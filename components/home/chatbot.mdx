@@ -1,0 +1,205 @@
+---
+title: ChatBot
+description: AI-powered assistant component integrated with Google Gemini for helping users discover cultural and educational centers in Tenerife
+---
+
+## Overview
+
+The ChatBot component provides an interactive AI assistant called "LearnBot" that helps users find information about educational and cultural centers in Tenerife. It integrates with Google Gemini AI and uses natural language processing to understand user queries and provide contextual responses.
+
+### Key Features
+
+- **AI Integration**: Powered by Google Gemini for intelligent responses
+- **Message History**: Maintains conversation context throughout the session
+- **Network Status**: Checks connectivity before operations
+- **Accessibility**: Full ARIA support with screen reader announcements
+- **Typing Indicator**: Visual feedback while AI processes queries
+- **Auto-scroll**: Automatically scrolls to latest messages
+
+## Component Structure
+
+### Message Interface
+
+The component uses a simple message structure to track conversation history:
+
+```typescript
+interface Message {
+  text: string;
+  isBot: boolean;
+}
+```
+
+<ParamField path="text" type="string" required>
+  The message content
+</ParamField>
+
+<ParamField path="isBot" type="boolean" required>
+  Indicates if the message is from the bot (true) or user (false)
+</ParamField>
+
+## State Management
+
+The ChatBot manages several key states:
+
+<ParamField path="isOpen" type="boolean">
+  Controls whether the chat window is visible
+</ParamField>
+
+<ParamField path="input" type="string">
+  Current text in the input field
+</ParamField>
+
+<ParamField path="messages" type="Message[]">
+  Array of all conversation messages
+</ParamField>
+
+<ParamField path="isTyping" type="boolean">
+  Shows typing indicator while AI generates response
+</ParamField>
+
+<ParamField path="latestAnnouncement" type="string">
+  Used for screen reader announcements (accessibility)
+</ParamField>
+
+<ParamField path="networkError" type="boolean">
+  Displays error toast when network is unavailable
+</ParamField>
+
+## AI Integration
+
+The component integrates with two key services:
+
+### Search Keywords Extraction
+
+Location: `home/ChatBot.tsx:74`
+
+```typescript
+const cleanKeywords = await getSearchKeywords(userQuery);
+```
+
+Extracts relevant search terms from the user's natural language query using Gemini AI.
+
+### Context-Aware Responses
+
+Location: `home/ChatBot.tsx:76-83`
+
+```typescript
+const contextData = await findRelevantData(cleanKeywords);
+if (contextData.length === 0) {
+  const backupKeywords = userQuery.toLowerCase().split(' ').filter(w => w.length > 4);
+  const backupContextData = await findRelevantData(backupKeywords);
+  contextData.push(...backupContextData);
+}
+
+const aiText = await getAiResponse(userQuery, contextData);
+```
+
+The system:
+1. Finds relevant data based on extracted keywords
+2. Falls back to word-based search if no results found
+3. Generates AI response with retrieved context
+
+## Network Status Handling
+
+The component checks network connectivity before opening the chat:
+
+Location: `home/ChatBot.tsx:44-48`
+
+```typescript
+const status = await Network.getStatus();
+if (!status.connected) {
+  setNetworkError(true);
+  return;
+}
+```
+
+## Accessibility Features
+
+### Screen Reader Support
+
+Location: `home/ChatBot.tsx:129-131`
+
+```typescript
+<div aria-live="assertive" className="sr-only" aria-atomic="true">
+  {latestAnnouncement}
+</div>
+```
+
+Announces bot responses to screen readers automatically.
+
+### Message Labels
+
+Location: `home/ChatBot.tsx:141-143`
+
+```typescript
+<span className="sr-only">
+  {msg.isBot ? 'LearnBot dice: ' : 'Tú dijiste: '}
+</span>
+```
+
+Prefixes each message for screen reader context.
+
+## Usage Example
+
+```tsx
+import ChatBot from './components/home/ChatBot';
+
+function App() {
+  return (
+    <div className="app">
+      {/* Your app content */}
+      <ChatBot />
+    </div>
+  );
+}
+```
+
+### User Flow
+
+1. User clicks the floating chat button to open ChatBot
+2. System checks network connectivity
+3. Chat window opens with welcome message
+4. User types a query (e.g., "Museos en La Laguna?")
+5. System extracts keywords using Gemini AI
+6. Relevant data is retrieved from local database
+7. AI generates contextual response with the data
+8. Response is displayed in chat and announced to screen readers
+
+## Default Welcome Message
+
+Location: `home/ChatBot.tsx:20`
+
+```typescript
+{
+  text: '¡Hola! Soy LearnBot. ¿Qué quieres descubrir hoy sobre centros culturales o educativos en Tenerife? También puedo informarte sobre rutas culturales.',
+  isBot: true,
+}
+```
+
+## Error Handling
+
+Location: `home/ChatBot.tsx:87-90`
+
+```typescript
+catch (error) {
+  const errorText = "Error de conexión con el servidor. Inténtalo de nuevo.";
+  setMessages(prev => [...prev, { text: errorText, isBot: true }]);
+  setLatestAnnouncement(errorText);
+}
+```
+
+Displays user-friendly error messages when AI requests fail.
+
+## Styling
+
+The component uses custom CSS files:
+- `ChatBot.css` - Main component styles
+- `Toast.css` - Error toast notifications
+
+## Dependencies
+
+- `react` - Core library
+- `lucide-react` - Icon components (MessageCircle, X, Bot, SendHorizontal)
+- `@capacitor/network` - Network status detection
+- `DataService` - Local data retrieval
+- `GeminiService` - AI integration

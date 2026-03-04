@@ -1,0 +1,402 @@
+---
+title: 'Dashboard Charts'
+description: 'Data visualization components using Recharts for displaying activity distribution and municipality rankings'
+---
+
+## Overview
+
+The dashboard includes powerful chart components built with Recharts that visualize educational and cultural center data. These components provide interactive visualizations for activity distribution and municipality rankings.
+
+## Components
+
+### DashboardCharts (Container)
+
+Main container component that renders both chart components in a responsive grid.
+
+**Location**: `src/components/dashboard/DashboardCharts.tsx`
+
+<ParamField path="features" type="any[]" required>
+  Array of GeoJSON feature objects containing center data.
+</ParamField>
+
+<ParamField path="filterMunicipio" type="string" required>
+  Selected municipality filter for the pie chart. Use "Todos" for all municipalities.
+</ParamField>
+
+<ParamField path="filterTipo" type="string" required>
+  Selected activity type filter for the bar chart. Use "Todos" for all types.
+</ParamField>
+
+### ActivityPieChart
+
+Displays the distribution of activity types using a donut chart with responsive design and mobile list view.
+
+**Location**: `src/components/dashboard/ActivityPieChart.tsx`
+
+<ParamField path="features" type="any[]" required>
+  Array of GeoJSON features to visualize.
+</ParamField>
+
+<ParamField path="filterMunicipio" type="string" required>
+  Municipality filter to apply to the data.
+</ParamField>
+
+### TopMunicipiosBarChart
+
+Shows a horizontal bar chart of the top 5 municipalities ranked by number of centers.
+
+**Location**: `src/components/dashboard/TopMunicipiosBarChart.tsx`
+
+<ParamField path="features" type="any[]" required>
+  Array of GeoJSON features to visualize.
+</ParamField>
+
+<ParamField path="filterTipo" type="string" required>
+  Activity type filter to apply to the data.
+</ParamField>
+
+## Recharts Integration
+
+The components use the following Recharts components:
+
+### Pie Chart Components
+
+```typescript
+import { PieChart, Pie, Cell, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+```
+
+- **PieChart**: Main chart container
+- **Pie**: Donut chart with customizable inner/outer radius
+- **Cell**: Individual colored segments
+- **Tooltip**: Interactive hover information
+- **Legend**: Chart legend (hidden on mobile)
+- **ResponsiveContainer**: Automatic resizing
+
+### Bar Chart Components
+
+```typescript
+import { BarChart, Bar, XAxis, YAxis, LabelList, ResponsiveContainer } from 'recharts';
+```
+
+- **BarChart**: Horizontal bar chart container
+- **Bar**: Colored bars with rounded corners
+- **XAxis/YAxis**: Chart axes
+- **LabelList**: Value labels on bars
+- **ResponsiveContainer**: Automatic resizing
+
+## Data Formatting
+
+### ActivityPieChart Data Structure
+
+The component transforms raw features into chart-ready data:
+
+```typescript
+const dataDona = useMemo(() => {
+  // Filter by municipality
+  const filtrados = filterMunicipio === 'Todos'
+    ? features
+    : features.filter(f => f.properties?.municipio_nombre === filterMunicipio);
+
+  // Count activities
+  const counts: Record<string, number> = {};
+  filtrados.forEach(f => {
+    const t = f.properties?.actividad_tipo;
+    if (t) {
+      const name = formatTitleCase(t);
+      counts[name] = (counts[name] || 0) + 1;
+    }
+  });
+
+  // Convert to array and sort
+  return Object.entries(counts)
+    .map(([name, value]) => ({ name, value }))
+    .sort((a, b) => b.value - a.value);
+}, [features, filterMunicipio]);
+```
+
+**Output Format**:
+```typescript
+[
+  { name: "Universidad", value: 25 },
+  { name: "Biblioteca", value: 18 },
+  { name: "Museo", value: 12 }
+]
+```
+
+### TopMunicipiosBarChart Data Structure
+
+Transforms features into top 5 municipality rankings:
+
+```typescript
+const dataTopMunicipios = useMemo(() => {
+  // Filter by activity type
+  const filtradosPorTipo = filterTipo === 'Todos'
+    ? features
+    : features.filter(f => f.properties?.actividad_tipo === filterTipo);
+
+  // Count municipalities
+  const counts: Record<string, number> = {};
+  filtradosPorTipo.forEach(f => {
+    const m = f.properties?.municipio_nombre;
+    if (m) {
+      const name = formatTitleCase(m);
+      counts[name] = (counts[name] || 0) + 1;
+    }
+  });
+
+  // Get top 5
+  return Object.entries(counts)
+    .map(([name, count]) => ({ name, count }))
+    .sort((a, b) => b.count - a.count)
+    .slice(0, 5);
+}, [features, filterTipo]);
+```
+
+**Output Format**:
+```typescript
+[
+  { name: "Santa Cruz De Tenerife", count: 45 },
+  { name: "La Laguna", count: 38 },
+  { name: "Adeje", count: 22 },
+  { name: "Arona", count: 18 },
+  { name: "Puerto De La Cruz", count: 15 }
+]
+```
+
+## Customization Options
+
+### ActivityPieChart Customization
+
+```jsx
+<Pie
+  data={dataDona}
+  innerRadius={isMobile ? 55 : 70}     // Donut inner size
+  outerRadius={isMobile ? 85 : 100}    // Donut outer size
+  paddingAngle={5}                      // Space between segments
+  dataKey="value"                       // Data field for values
+  nameKey="name"                        // Data field for labels
+  cy="50%"                             // Vertical center
+>
+  {dataDona.map((entry, index) => (
+    <Cell
+      key={`cell-${index}`}
+      fill={ACTIVIDAD_COLORS[entry.name] || ACTIVIDAD_COLORS.Default}
+    />
+  ))}
+</Pie>
+```
+
+**Color Mapping**: Uses `ACTIVIDAD_COLORS` from `utils/Textutils.ts` for consistent activity type colors.
+
+### TopMunicipiosBarChart Customization
+
+```jsx
+<Bar
+  dataKey="count"
+  fill="#1a73e8"                       // Bar color
+  radius={[0, 10, 10, 0]}              // Rounded right corners
+  barSize={isMobile ? 18 : 25}         // Bar thickness
+>
+  <LabelList
+    dataKey="count"
+    position="right"                   // Label position
+    offset={8}                          // Label spacing
+    style={{
+      fill: '#1a73e8',
+      fontWeight: 'bold',
+      fontSize: isMobile ? '11px' : '14px',
+    }}
+  />
+</Bar>
+```
+
+## Responsive Design
+
+### Window Size Detection
+
+Both chart components track window size for responsive adjustments:
+
+```typescript
+const [windowWidth, setWindowWidth] = useState(() => window.innerWidth);
+
+useEffect(() => {
+  const onResize = () => setWindowWidth(window.innerWidth);
+  window.addEventListener('resize', onResize);
+  return () => window.removeEventListener('resize', onResize);
+}, []);
+
+const isMobile = windowWidth <= 480;
+const isTablet = windowWidth <= 900;
+```
+
+### Mobile Optimizations
+
+**ActivityPieChart**:
+- Toggle between chart and list view
+- Smaller donut radius (55/85 vs 70/100)
+- Hidden legend (shown only on desktop)
+- List view with colored dots and counts
+
+**TopMunicipiosBarChart**:
+- Reduced margins and bar size
+- Smaller font sizes
+- Adjusted Y-axis width
+- Compact label styling
+
+## Usage Examples
+
+### Basic Dashboard Setup
+
+```jsx
+import DashboardCharts from './components/dashboard/DashboardCharts';
+
+function Dashboard() {
+  const [features, setFeatures] = useState([]);
+  const [filterMunicipio, setFilterMunicipio] = useState('Todos');
+  const [filterTipo, setFilterTipo] = useState('Todos');
+
+  return (
+    <DashboardCharts
+      features={features}
+      filterMunicipio={filterMunicipio}
+      filterTipo={filterTipo}
+    />
+  );
+}
+```
+
+### Individual Chart Usage
+
+```jsx
+import ActivityPieChart from './components/dashboard/ActivityPieChart';
+import TopMunicipiosBarChart from './components/dashboard/TopMunicipiosBarChart';
+
+function CustomDashboard() {
+  const [features, setFeatures] = useState([]);
+
+  return (
+    <div className="custom-layout">
+      <div className="chart-section">
+        <h2>Activity Distribution</h2>
+        <ActivityPieChart 
+          features={features}
+          filterMunicipio="Todos"
+        />
+      </div>
+
+      <div className="chart-section">
+        <h2>Top Municipalities</h2>
+        <TopMunicipiosBarChart 
+          features={features}
+          filterTipo="Universidad"
+        />
+      </div>
+    </div>
+  );
+}
+```
+
+### With Filter Controls
+
+```jsx
+import { useState, useEffect } from 'react';
+import DashboardCharts from './components/dashboard/DashboardCharts';
+
+function InteractiveDashboard() {
+  const [features, setFeatures] = useState([]);
+  const [filterMunicipio, setFilterMunicipio] = useState('Todos');
+  const [filterTipo, setFilterTipo] = useState('Todos');
+
+  const municipios = ['Todos', ...new Set(
+    features.map(f => f.properties?.municipio_nombre)
+  )];
+
+  const tipos = ['Todos', ...new Set(
+    features.map(f => f.properties?.actividad_tipo)
+  )];
+
+  return (
+    <div>
+      <div className="filters">
+        <select 
+          value={filterMunicipio}
+          onChange={(e) => setFilterMunicipio(e.target.value)}
+        >
+          {municipios.map(m => <option key={m} value={m}>{m}</option>)}
+        </select>
+
+        <select 
+          value={filterTipo}
+          onChange={(e) => setFilterTipo(e.target.value)}
+        >
+          {tipos.map(t => <option key={t} value={t}>{t}</option>)}
+        </select>
+      </div>
+
+      <DashboardCharts
+        features={features}
+        filterMunicipio={filterMunicipio}
+        filterTipo={filterTipo}
+      />
+    </div>
+  );
+}
+```
+
+## Accessibility Features
+
+### Screen Reader Support
+
+Both charts include comprehensive screen reader descriptions:
+
+```jsx
+// Hidden list for screen readers
+<ul className="sr-only" aria-label="Desglose numérico de centros por categoría">
+  {dataDona.map((entry, index) => (
+    <li key={`sr-dona-${index}`} role="text">
+      La actividad formativa o cultural de {entry.name}, 
+      comprende un total de {entry.value} centros a tu disposición.
+    </li>
+  ))}
+</ul>
+
+// Visual chart hidden from screen readers
+<div
+  className="chart-responsive-container"
+  aria-hidden="true"
+  tabIndex={-1}
+>
+  <ResponsiveContainer>...</ResponsiveContainer>
+</div>
+```
+
+### ARIA Labels
+
+- Section labels describe chart purpose
+- Toggle buttons include pressed state
+- Filter-specific descriptions update dynamically
+
+## Styling
+
+The components use CSS classes from `assets/css/DashBoard/DashboardCharts.css`:
+
+- `.charts-grid` - Main grid layout
+- `.chart-wrapper` - Individual chart container
+- `.glass` - Glassmorphism effect
+- `.chart-title` - Chart header with icon
+- `.chart-responsive-container` - Recharts container
+- `.dona-container` - Pie chart specific styles
+- `.dona-list-view` - Mobile list view
+- `.dona-toggle-btn` - Chart/list toggle button
+
+## Performance Optimization
+
+1. **Memoized Data**: All chart data calculations use `useMemo`
+2. **Event Cleanup**: Proper cleanup of resize listeners
+3. **Efficient Sorting**: Single-pass data transformations
+4. **Conditional Rendering**: Mobile list view only renders when visible
+
+## Related Components
+
+- [StatCards](/components/dashboard/stat-cards) - Dashboard KPI cards
+- [CenterTable](/components/dashboard/center-table) - Detailed center information table

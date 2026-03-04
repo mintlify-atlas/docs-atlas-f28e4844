@@ -1,0 +1,247 @@
+---
+title: MapSearch
+description: Smart search component that finds locations by name or activity type with word-matching and error handling
+---
+
+## Overview
+
+The `MapSearch` component provides intelligent search functionality for the GeoLearn Tenerife map. It searches through map features by both place names and activity types, using word-based matching and normalized query handling. The component includes error feedback, minimum query length validation, and automatic result categorization.
+
+## Key Features
+
+- **Dual Search Modes**: Search by place name or activity category
+- **Word-based Matching**: Matches individual words rather than substring matching
+- **Query Normalization**: Handles variations and synonyms of activity types
+- **Error Feedback**: Toast notifications for invalid searches
+- **Minimum Length**: Requires 3+ characters for search
+- **Auto-blur**: Automatically removes focus after successful search
+- **Known Type Detection**: Recognizes official activity categories
+
+## Props
+
+<ParamField path="features" type="any[]" required>
+  Array of GeoJSON features to search through, each containing properties like nombre (name) and actividad_tipo (activity type)
+</ParamField>
+
+<ParamField path="onResultFound" type="(results: any[], isActivitySearch: boolean, activityName?: string) => void" required>
+  Callback function triggered when search results are found. Receives:
+  - `results`: Array of matching features
+  - `isActivitySearch`: Boolean indicating if search was by activity type
+  - `activityName`: Optional official activity name when searching by category
+</ParamField>
+
+## Usage Example
+
+```tsx
+import React, { useState } from 'react';
+import MapSearch from './components/map/MapSearch';
+import type { GeoJsonFeature } from './components/map/utils/mapTypes';
+
+function MapContainer() {
+  const [features, setFeatures] = useState<GeoJsonFeature[]>([]);
+  const [searchResults, setSearchResults] = useState<GeoJsonFeature[]>([]);
+
+  const handleResultFound = (
+    results: GeoJsonFeature[],
+    isActivitySearch: boolean,
+    activityName?: string
+  ) => {
+    setSearchResults(results);
+    
+    if (isActivitySearch) {
+      console.log(`Found ${results.length} locations of type: ${activityName}`);
+      // Filter map to show only this activity type
+    } else {
+      console.log(`Found ${results.length} locations matching search`);
+      // Zoom to specific location(s)
+    }
+  };
+
+  return (
+    <div className="map-wrapper">
+      <MapSearch
+        features={features}
+        onResultFound={handleResultFound}
+      />
+      {/* Map component */}
+    </div>
+  );
+}
+
+export default MapContainer;
+```
+
+## Search Behavior
+
+### Name Search
+Searches the `nombre` (name) property using word-based matching:
+
+```tsx
+// Query: "museo arte"
+// Matches: "Museo de Arte Contemporáneo"
+// Does not match: "Museo Arqueológico" (missing "arte")
+```
+
+### Activity Search
+Searches the `actividad_tipo` property with normalization:
+
+```tsx
+// Query: "museo" or "museos"
+// Both normalized to: "museos salas de arte"
+// Matches all features with that activity type
+```
+
+## Search Priority
+
+The component searches in this order:
+
+1. **Known Activity Type**: If query matches a known category (single word or exact match)
+2. **Name Match**: Multi-word search prioritizes place names
+3. **Activity Match**: Falls back to activity type search
+4. **Name Fallback**: Final attempt at name matching
+5. **Error**: Shows error toast if no matches found
+
+## Validation Rules
+
+- **Minimum Length**: Query must be at least 3 characters
+- **Empty Query**: Ignores submission if query is empty after trim
+- **Failed Search**: Shows error toast for 3 seconds
+
+## Word Matching Logic
+
+The component uses word-boundary matching:
+
+```tsx
+const wordMatches = (text: string, word: string): boolean =>
+  text.split(/[\s/(),.-]+/).some(w => w === word);
+```
+
+This ensures:
+- "san" matches "San Cristóbal"
+- "san" does NOT match "Santa Cruz" (different word)
+
+## Error Handling
+
+### Error Toast
+Displays when search fails:
+
+```tsx
+<div className="search-error-toast" role="alert" aria-live="assertive">
+  No se encontró "{lastFailedQuery}"
+</div>
+```
+
+- Appears for 3 seconds
+- Accessible with ARIA live region
+- Shows the original query that failed
+
+### Query Length Error
+Triggered for queries shorter than 3 characters:
+
+```tsx
+if (cleanQuery.length < 3) {
+  setShowError(true);
+  setTimeout(() => setShowError(false), 3000);
+  return;
+}
+```
+
+## Integration with Normalization
+
+The component uses utility functions from `Textutils.ts`:
+
+```tsx
+import { normalizeActivityQuery, KNOWN_NORMALIZED_TYPES } from '../../utils/Textutils.ts';
+
+const normalized = normalizeActivityQuery(cleanQuery).toLowerCase();
+const isKnownType = KNOWN_NORMALIZED_TYPES.has(normalized);
+```
+
+This handles variations like:
+- "biblioteca" → "biblioteca ludoteca"
+- "museo" → "museos salas de arte"
+- "cultural" → "centros culturales teatros"
+
+## Accessibility Features
+
+- **ARIA Labels**: Input has descriptive `aria-label`
+- **Search Role**: Form uses `role="search"`
+- **Live Regions**: Error messages use `aria-live="assertive"`
+- **Hidden Icons**: Decorative icons marked with `aria-hidden="true"`
+- **Keyboard Support**: Full keyboard navigation
+
+## Complete Example
+
+```tsx
+import React, { useState, useEffect } from 'react';
+import MapSearch from './components/map/MapSearch';
+import { GeoJsonFeature } from './components/map/utils/mapTypes';
+
+function SearchableMap() {
+  const [features, setFeatures] = useState<GeoJsonFeature[]>([]);
+  const [filteredFeatures, setFilteredFeatures] = useState<GeoJsonFeature[]>([]);
+  const [activeLayer, setActiveLayer] = useState<string>('otros');
+
+  useEffect(() => {
+    // Load GeoJSON features
+    fetch('/api/features.json')
+      .then(res => res.json())
+      .then(data => setFeatures(data));
+  }, []);
+
+  const handleSearchResult = (
+    results: GeoJsonFeature[],
+    isActivitySearch: boolean,
+    activityName?: string
+  ) => {
+    if (isActivitySearch && activityName) {
+      // Update layer to match activity type
+      if (activityName.includes('museo')) setActiveLayer('museo');
+      else if (activityName.includes('biblioteca')) setActiveLayer('biblioteca');
+      // etc.
+    }
+
+    setFilteredFeatures(results);
+
+    // Zoom to bounds of results
+    if (results.length > 0) {
+      const bounds = results.map(f => [
+        f.geometry.coordinates[1],
+        f.geometry.coordinates[0]
+      ]);
+      // mapRef.current?.fitBounds(bounds);
+    }
+  };
+
+  return (
+    <div className="map-container">
+      <MapSearch
+        features={features}
+        onResultFound={handleSearchResult}
+      />
+      {/* Map and other components */}
+    </div>
+  );
+}
+```
+
+## Styling
+
+The component uses these CSS classes:
+
+- `.map-search-container` - Main wrapper
+- `.search-glass-wrapper` - Glassmorphism form container
+- `.search-input` - Input field
+- `.search-btn` - Submit button
+- `.search-error-toast` - Error notification
+- `.icon-button-tooltip` - Tooltip styles
+
+## Related Components
+
+- [LayerSelector](/components/map/layer-selector) - Filter by category/layer
+- [MainMapView](/components/map/main-map-view) - Display search results on map
+- [InfoPanel](/components/map/info-panel) - Show details of search results
+
+## Source
+
+View the component source code at `src/components/map/MapSearch.tsx:17`

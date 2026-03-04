@@ -1,0 +1,165 @@
+---
+title: "Center Properties Interface"
+description: "Properties interface for educational and cultural center features"
+---
+
+## Overview
+
+The `properties` object contains all metadata about an educational or cultural center in Tenerife. These properties are attached to each GeoJSON Feature and are used throughout the application for display, filtering, and categorization.
+
+## TypeScript Interface
+
+```typescript
+interface PlaceProperties {
+  nombre: string;
+  actividad_tipo: string;
+  municipio_nombre: string;
+  direccion_nombre_via: string;
+  direccion_numero: string;
+  telefono?: string;
+  web?: string;
+  latitud: number;
+  longitud: number;
+}
+```
+
+Defined in `src/components/map/utils/mapTypes.ts:1-11`.
+
+## Core Properties
+
+<ResponseField name="nombre" type="string" required>
+  Name of the educational or cultural center
+  
+  **Example:** `"30 Nudos Kite School"`, `"Academia Cervantes"`
+</ResponseField>
+
+<ResponseField name="actividad_tipo" type="string" required>
+  Type of activity or category of the center. Used for filtering and categorization.
+  
+  **Common values:**
+  - `"enseñanza especializada"` - Specialized education
+  - `"museo"` - Museum
+  - `"biblioteca"` - Library
+  - `"centro cultural"` - Cultural center
+  - `"teatro"` - Theater
+  - `"ludoteca"` - Play library
+  
+  This field is used by the filtering logic in `mapLogic.ts` to categorize centers into layers.
+</ResponseField>
+
+<ResponseField name="municipio_nombre" type="string" required>
+  Name of the municipality where the center is located
+  
+  **Example:** `"Granadilla de Abona"`, `"Santa Cruz de Tenerife"`
+</ResponseField>
+
+## Address Properties
+
+<ResponseField name="tipo_via_codigo" type="string">
+  Short code for the type of street/way
+  
+  **Examples:** `"Cl"` (Calle), `"AV"` (Avenida), `"PS"` (Paseo)
+</ResponseField>
+
+<ResponseField name="tipo_via_descripcion" type="string">
+  Full description of the type of street/way
+  
+  **Examples:** `"Calle"`, `"Avenida"`, `"Paseo"`
+</ResponseField>
+
+<ResponseField name="direccion_nombre_via" type="string" required>
+  Name of the street or way
+  
+  **Example:** `"Nuestra Señora Mercedes de Roja"`
+</ResponseField>
+
+<ResponseField name="direccion_numero" type="string" required>
+  Street number
+  
+  **Example:** `"24"`, `"136"`
+</ResponseField>
+
+<ResponseField name="direccion_codigo_postal" type="number">
+  Postal code for the address
+  
+  **Example:** `38612`, `38005`
+</ResponseField>
+
+## Municipality Properties
+
+<ResponseField name="municipio_codigo" type="number">
+  Numeric code identifying the municipality
+  
+  **Example:** `38017`, `38038`
+</ResponseField>
+
+## Contact Properties
+
+These fields are optional and may not be present for all centers.
+
+<ResponseField name="telefono" type="number" optional>
+  Contact telephone number (numeric format without separators)
+  
+  **Example:** `922178905`
+</ResponseField>
+
+<ResponseField name="web" type="string" optional>
+  Website URL (may be with or without protocol)
+  
+  **Example:** `"www.30nudos.com"`
+</ResponseField>
+
+<ResponseField name="email" type="string" optional>
+  Contact email address
+  
+  **Example:** `"info@30nudos.com"`
+</ResponseField>
+
+## Computed Properties
+
+<ResponseField name="latitud" type="number">
+  Latitude coordinate (added when displaying in PlaceProperties)
+  
+  Extracted from `geometry.coordinates[1]` when needed
+</ResponseField>
+
+<ResponseField name="longitud" type="number">
+  Longitude coordinate (added when displaying in PlaceProperties)
+  
+  Extracted from `geometry.coordinates[0]` when needed
+</ResponseField>
+
+## Complete Example
+
+```json
+{
+  "actividad_tipo": "enseñanza especializada",
+  "nombre": "30 Nudos Kite School",
+  "tipo_via_codigo": "PS",
+  "tipo_via_descripcion": "Paseo",
+  "direccion_nombre_via": "Nuestra Señora Mercedes de Roja",
+  "direccion_numero": "24",
+  "direccion_codigo_postal": 38612,
+  "municipio_codigo": 38017,
+  "municipio_nombre": "Granadilla de Abona",
+  "web": "www.30nudos.com",
+  "email": "info@30nudos.com",
+  "telefono": 922178905
+}
+```
+
+## Usage in TypeScript
+
+The interface is defined with latitude and longitude as required computed properties:
+
+```typescript
+import type { PlaceProperties } from './mapTypes';
+
+const placeProps: PlaceProperties = {
+  ...feature.properties,
+  latitud: feature.geometry.coordinates[1],
+  longitud: feature.geometry.coordinates[0],
+};
+```
+
+This pattern is used in `useTenerifeMapController.ts:246-250` when focusing on a feature.

@@ -1,0 +1,149 @@
+---
+title: Installation
+description: Get started with GeoLearn Tenerife by installing dependencies and setting up your development environment
+---
+
+## Prerequisites
+
+Before installing GeoLearn Tenerife, ensure you have the following installed on your system:
+
+- **Node.js**: Version 18.x or higher recommended
+- **npm**: Version 9.x or higher (comes with Node.js)
+- **Git**: For cloning the repository
+
+<Note>
+  You can verify your Node.js and npm versions by running:
+  ```bash
+  node --version
+  npm --version
+  ```
+</Note>
+
+### Additional Requirements for Mobile Development
+
+If you plan to build and test on mobile devices:
+
+- **Android Studio**: For Android development
+- **Xcode**: For iOS development (macOS only)
+- **Capacitor CLI**: Installed automatically with project dependencies
+
+## Installation Steps
+
+<Steps>
+  <Step title="Clone the repository">
+    Clone the GeoLearn Tenerife repository to your local machine:
+
+    ```bash
+    git clone <repository-url>
+    cd geolearn-tenerife
+    ```
+  </Step>
+
+  <Step title="Install dependencies">
+    Install all required dependencies using your preferred package manager:
+
+    <CodeGroup>
+      ```bash npm
+      npm install
+      ```
+
+      ```bash yarn
+      yarn install
+      ```
+
+      ```bash pnpm
+      pnpm install
+      ```
+    </CodeGroup>
+
+    This will install:
+    - React 19.2.0 for UI development
+    - Capacitor 8.x for native mobile functionality
+    - Vite 7.x for fast development and building
+    - TypeScript 5.9.x for type safety
+    - All other dependencies listed in `package.json`
+  </Step>
+
+  <Step title="Verify installation">
+    Verify that everything is installed correctly by checking the available scripts:
+
+    ```bash
+    npm run
+    ```
+
+    You should see the following scripts available:
+    - `dev` - Start development server
+    - `build` - Build for production
+    - `preview` - Preview production build
+    - `lint` - Run ESLint
+    - `update-data` - Update application data
+  </Step>
+
+  <Step title="Start development server">
+    Start the development server to ensure everything is working:
+
+    ```bash
+    npm run dev
+    ```
+
+    The application should open in your browser at `http://localhost:5173` (default Vite port).
+  </Step>
+</Steps>
+
+## Project Structure
+
+After installation, your project structure will look like this:
+
+```
+geolearn-tenerife/
+├── src/
+│   ├── app/           # Application routing and pages
+│   ├── assets/        # Static assets (images, icons, etc.)
+│   ├── components/    # Reusable React components
+│   ├── pages/         # Page components
+│   ├── services/      # API and service integrations
+│   ├── utils/         # Utility functions
+│   ├── index.css      # Global styles
+│   └── main.tsx       # Application entry point
+├── dist/              # Build output (generated)
+├── android/           # Android platform files (Capacitor)
+├── ios/               # iOS platform files (Capacitor)
+├── public/            # Public static files
+├── capacitor.config.ts # Capacitor configuration
+├── vite.config.ts     # Vite configuration
+├── tsconfig.json      # TypeScript configuration
+└── package.json       # Project dependencies and scripts
+```
+
+## Capacitor Configuration
+
+GeoLearn Tenerife is configured with the following Capacitor settings:
+
+- **App ID**: `com.geolearn.tenerife`
+- **App Name**: GeoLearn Tenerife
+- **Web Directory**: `dist` (Vite build output)
+- **Background Color**: Black (`#000000`)
+
+<Note>
+  The Capacitor configuration includes plugins for:
+  - Geolocation
+  - File system access
+  - Network status
+  - Share functionality
+  - Browser
+  - Dialog
+  - Splash screen
+  - Status bar
+</Note>
+
+## Next Steps
+
+Now that you have GeoLearn Tenerife installed, you can:
+
+- Learn about the [development workflow](/getting-started/development)
+- Understand the [build process](/getting-started/building)
+- Explore the mobile app features
+
+<Warning>
+  Make sure all dependencies are successfully installed before proceeding to development. If you encounter any issues, try deleting `node_modules` and `package-lock.json`, then run `npm install` again.
+</Warning>

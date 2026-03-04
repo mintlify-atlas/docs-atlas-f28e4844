@@ -1,0 +1,157 @@
+---
+title: InfoPanel
+description: Draggable information panel that displays detailed information about selected map locations with favorites and sharing capabilities
+---
+
+## Overview
+
+The `InfoPanel` component is a mobile-responsive drawer that displays comprehensive information about a selected place on the map. It features a draggable interface on mobile devices with snap positions, favorites management, nearby transport information, and social sharing functionality.
+
+## Key Features
+
+- **Draggable Interface**: Touch and mouse-drag support with snap states (peek/expanded)
+- **Favorites System**: Save and manage favorite locations with localStorage persistence
+- **Transport Integration**: Display nearby public transport options
+- **Social Sharing**: Share locations via Capacitor Share API
+- **Responsive Design**: Adaptive layout for mobile and desktop
+- **Accessibility**: ARIA labels, dialog semantics, and screen-reader support
+- **Animation**: Smooth transitions with cubic-bezier easing
+
+## Props
+
+<ParamField path="selectedItem" type="PlaceProperties" required>
+  Object containing the place data to display including name, address, activity type, and coordinates
+</ParamField>
+
+<ParamField path="onClose" type="() => void" required>
+  Callback function triggered when the panel is closed by the user
+</ParamField>
+
+<ParamField path="markerColor" type="string" required>
+  Hex color string for theming the panel header and elements
+</ParamField>
+
+## Usage Example
+
+```tsx
+import React, { useState } from 'react';
+import InfoPanel from './components/map/InfoPanel';
+import type { PlaceProperties } from './components/map/utils/mapTypes';
+
+function MapContainer() {
+  const [selectedPlace, setSelectedPlace] = useState<PlaceProperties | null>(null);
+
+  const handleClose = () => {
+    setSelectedPlace(null);
+  };
+
+  return (
+    <>
+      {/* Your map component */}
+      
+      {selectedPlace && (
+        <InfoPanel
+          selectedItem={selectedPlace}
+          onClose={handleClose}
+          markerColor="#3498db"
+        />
+      )}
+    </>
+  );
+}
+
+export default MapContainer;
+```
+
+## Snap States
+
+On mobile devices (viewport width ≤ 900px), the panel supports two snap positions:
+
+- **Peek**: Panel shows at 65% of screen height (default state)
+- **Expanded**: Panel extends to near top (75px from top)
+
+Users can drag the panel or flick to change states:
+- **Flick up**: Expand to full view
+- **Flick down**: Return to peek or close panel
+- **Drag threshold**: 80px movement triggers state change
+
+## Favorites Management
+
+The component integrates with localStorage to manage favorites:
+
+```tsx
+// Favorites are stored as JSON array
+localStorage.setItem('favs', JSON.stringify(favorites));
+
+// Storage events are dispatched for cross-tab synchronization
+window.dispatchEvent(new Event('storage'));
+```
+
+## Sharing Functionality
+
+The panel can share location information using the Capacitor Share API:
+
+```tsx
+const shareData = {
+  title: selectedItem.nombre,
+  text: `Mira este lugar en Tenerife: ${selectedItem.nombre}\n\nLo he descubierto en GeoLearn Tenerife 🌍\n¡Abre el enlace para verlo en el mapa!`,
+  url: `https://geolearn-tenerife.vercel.app/mapa?busqueda=${encodeURIComponent(selectedItem.nombre)}`
+};
+
+await Share.share(shareData);
+```
+
+## Sub-Components
+
+The InfoPanel is composed of several specialized sub-components:
+
+- **InfoPanelHeader**: Title, favorite toggle, and close button
+- **InfoPanelDetails**: Address, description, and location details
+- **InfoPanelTransport**: Nearby bus stops and transport options
+- **InfoPanelFooter**: Share button and additional actions
+
+## Mobile Breakpoint
+
+The component uses a mobile breakpoint of `900px`:
+
+```tsx
+const MOBILE_BREAKPOINT = 900;
+const isMobile = () => window.innerWidth <= MOBILE_BREAKPOINT;
+```
+
+## Gesture Handling
+
+The panel supports both touch and mouse events:
+
+- **Touch**: `onTouchStart`, `onTouchMove`, `onTouchEnd`
+- **Mouse**: `onMouseDown`, `onMouseMove`, `onMouseUp`
+- **Velocity Detection**: Calculates gesture velocity for flick detection
+- **Threshold**: 80px drag or 0.5 velocity for state changes
+
+## Text Normalization
+
+Activity type labels are automatically normalized for display:
+
+```tsx
+// Example transformations:
+'museos salas de arte' → 'Museos y Salas de arte'
+'biblioteca ludoteca' → 'Biblioteca y Ludoteca'
+'guarderias centros infantiles' → 'Guarderías y Centros infantiles'
+```
+
+## Accessibility Features
+
+- **ARIA Dialog**: Proper `role="dialog"` and `aria-modal="true"`
+- **Focus Management**: Auto-focus on open with 100ms delay
+- **Screen-reader Controls**: Hidden close button for keyboard users
+- **Semantic HTML**: Proper heading hierarchy and landmarks
+
+## Related Components
+
+- [MainMapView](/components/map/main-map-view) - Main map container that triggers panel
+- [LayerSelector](/components/map/layer-selector) - Filter locations by category
+- [MapSearch](/components/map/map-search) - Search for locations to display
+
+## Source
+
+View the component source code at `src/components/map/InfoPanel.tsx:31`

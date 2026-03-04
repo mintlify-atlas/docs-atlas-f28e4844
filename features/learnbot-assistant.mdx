@@ -1,0 +1,498 @@
+---
+title: "LearnBot Assistant"
+description: "AI-powered chatbot assistant using Google Gemini for intelligent discovery of educational and cultural centers in Tenerife"
+---
+
+## Overview
+
+LearnBot is an intelligent chatbot assistant integrated into GeoLearn Tenerife that helps users discover educational and cultural centers through natural language conversations. Powered by Google Gemini AI, it understands user queries, extracts keywords, matches relevant data, and provides contextual responses.
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card title="Natural Language Understanding" icon="message">
+    LearnBot processes user questions in conversational Spanish, understanding intent and context.
+  </Card>
+  
+  <Card title="Smart Keyword Extraction" icon="key">
+    Uses AI to extract meaningful keywords from queries for accurate data matching.
+  </Card>
+  
+  <Card title="Context-Aware Responses" icon="brain">
+    Generates responses based on real GeoJSON data, providing accurate information about centers.
+  </Card>
+  
+  <Card title="Offline Detection" icon="wifi">
+    Detects network connectivity and notifies users when internet is required.
+  </Card>
+</CardGroup>
+
+## How It Works
+
+### User Interaction Flow
+
+<Steps>
+  <Step title="User Opens Chat">
+    User clicks the floating chat button to open LearnBot interface. The system checks for internet connectivity before opening.
+  </Step>
+  
+  <Step title="User Asks Question">
+    User types a question like "¿Museos en La Laguna?" (Museums in La Laguna?)
+  </Step>
+  
+  <Step title="Keyword Extraction">
+    LearnBot sends the query to Google Gemini API to extract relevant keywords (e.g., "museos", "La Laguna")
+  </Step>
+  
+  <Step title="Data Matching">
+    Keywords are used to search the local GeoJSON database for matching centers
+  </Step>
+  
+  <Step title="AI Response Generation">
+    Gemini generates a natural, contextual response using the matched data
+  </Step>
+  
+  <Step title="Display Result">
+    LearnBot displays the response with typing animation and screen reader support
+  </Step>
+</Steps>
+
+## Implementation
+
+### ChatBot Component
+
+The main chatbot interface (`src/components/home/ChatBot.tsx:15-193`):
+
+```tsx
+const ChatBot: React.FC = () => {
+  const [isOpen, setIsOpen] = useState(false);
+  const [input, setInput] = useState('');
+  const [messages, setMessages] = useState<Message[]>([
+    {
+      text: '¡Hola! Soy LearnBot. ¿Qué quieres descubrir hoy sobre centros culturales o educativos en Tenerife?',
+      isBot: true,
+    },
+  ]);
+  const [isTyping, setIsTyping] = useState(false);
+  const [latestAnnouncement, setLatestAnnouncement] = useState('');
+  const [networkError, setNetworkError] = useState(false);
+
+  // Component logic...
+};
+```
+
+### Network Connectivity Check
+
+Before opening the chat, LearnBot verifies internet connection (`src/components/home/ChatBot.tsx:38-51`):
+
+```tsx
+const handleToggleChat = async () => {
+  if (isOpen) {
+    setIsOpen(false);
+    return;
+  }
+
+  const status = await Network.getStatus();
+  if (!status.connected) {
+    setNetworkError(true);
+    return;
+  }
+
+  setIsOpen(true);
+};
+```
+
+<Warning>
+LearnBot requires an active internet connection to communicate with the Gemini API. Offline functionality is not currently supported.
+</Warning>
+
+### Message Handling
+
+When a user sends a message (`src/components/home/ChatBot.tsx:64-94`):
+
+```tsx
+const handleSend = async () => {
+  if (!input.trim()) return;
+
+  const userQuery = input;
+  setMessages(prev => [...prev, { text: userQuery, isBot: false }]);
+  setInput('');
+  setLatestAnnouncement('');
+
+  try {
+    setIsTyping(true);
+    
+    // Step 1: Extract keywords using Gemini
+    const cleanKeywords = await getSearchKeywords(userQuery);
+
+    // Step 2: Find relevant data
+    const contextData = await findRelevantData(cleanKeywords);
+    
+    // Step 3: Generate AI response
+    const aiText = await getAiResponse(userQuery, contextData);
+    
+    setMessages(prev => [...prev, { text: aiText, isBot: true }]);
+    setLatestAnnouncement(aiText);
+
+  } catch (error) {
+    const errorText = "Error de conexión con el servidor. Inténtalo de nuevo.";
+    setMessages(prev => [...prev, { text: errorText, isBot: true }]);
+    setLatestAnnouncement(errorText);
+  } finally {
+    setIsTyping(false);
+  }
+};
+```
+
+## Gemini AI Integration
+
+### Keyword Extraction Service
+
+Extracts meaningful search terms from user queries (`src/services/GeminiService.ts:3-17`):
+
+```tsx
+export const getSearchKeywords = async (userQuery: string): Promise<string[]> => {
+  try {
+    const response = await fetch(`${VERCEL_URL}/api/keywords`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userQuery })
+    });
+    
+    const data = await response.json();
+    return data.keywords;
+  } catch (error) {
+    console.error("Error extrayendo keywords desde Vercel:", error);
+    // Fallback: simple word splitting
+    return userQuery.toLowerCase().split(' ').filter(w => w.length > 3);
+  }
+};
+```
+
+<Info>
+If the Gemini API is unavailable, the system falls back to a simple word-splitting algorithm for basic functionality.
+</Info>
+
+### AI Response Generation
+
+Generates contextual responses using matched data (`src/services/GeminiService.ts:19-33`):
+
+```tsx
+export const getAiResponse = async (userQuery: string, contextData: any[]): Promise<string> => {
+  try {
+    const response = await fetch(`${VERCEL_URL}/api/chat`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userQuery, contextData })
+    });
+
+    const data = await response.json();
+    return data.reply;
+  } catch (error: any) {
+    console.error("Error obteniendo respuesta de la IA en Vercel:", error);
+    return "Lo siento, tengo un problema técnico de conexión. ¿Puedes probar de nuevo en unos segundos?";
+  }
+};
+```
+
+## Data Matching Service
+
+### Finding Relevant Centers
+
+The DataService searches the GeoJSON database for matching centers (`src/services/DataService.ts:1-59`):
+
+```tsx
+export const findRelevantData = async (keywords: string[]) => {
+  try {
+    const response = await fetch('/data/centros-educativos-y-culturales.geojson');
+    const centrosData = await response.json();
+
+    // Score each center based on keyword matches
+    const scoredResults = centrosData.features.map((feature: any) => {
+      const p = feature.properties;
+      const nombre = p.nombre || "";
+      const tipo = p.actividad_tipo || "";
+      const muni = p.municipio_nombre || "";
+      
+      const textToSearch = `${nombre} ${tipo} ${muni}`.toLowerCase();
+      
+      let score = 0;
+      keywords.forEach(word => {
+        const cleanWord = word.toLowerCase().trim();
+        if (cleanWord.length > 2 && textToSearch.includes(cleanWord)) {
+          score += 10;
+          // Bonus points for name matches
+          if (nombre.toLowerCase().includes(cleanWord)) score += 5;
+        }
+      });
+
+      return { ...feature, finalScore: score + Math.random() };
+    }).filter((f: any) => f.finalScore > 1);
+
+    // Sort by relevance and return top 5
+    const sortedResults = scoredResults.sort((a: any, b: any) => 
+      b.finalScore - a.finalScore
+    );
+
+    return sortedResults.slice(0, 5).map((f: any) => {
+      const p = f.properties;
+      return {
+        nombre: p.nombre || 'Sin nombre',
+        tipo: p.actividad_tipo || 'Centro',
+        municipio: p.municipio_nombre || 'Tenerife',
+        telefono: p.telefono || 'No disponible',
+      };
+    });
+
+  } catch (error) {
+    console.error("Error en dataService:", error);
+    return [];
+  }
+};
+```
+
+<Note>
+The scoring system prioritizes exact name matches and adds a small random component to vary results for similar queries.
+</Note>
+
+## Accessibility Features
+
+### Screen Reader Support
+
+LearnBot includes comprehensive screen reader accessibility (`src/components/home/ChatBot.tsx:129-131`):
+
+```tsx
+<div aria-live="assertive" className="sr-only" aria-atomic="true">
+  {latestAnnouncement}
+</div>
+```
+
+Each message is announced:
+
+```tsx
+<div className={`message ${msg.isBot ? 'bot' : 'user'}`}>
+  <span className="sr-only">
+    {msg.isBot ? 'LearnBot dice: ' : 'Tú dijiste: '}
+  </span>
+  {msg.text}
+</div>
+```
+
+### Keyboard Navigation
+
+Full keyboard support for chat interactions (`src/components/home/ChatBot.tsx:164-186`):
+
+```tsx
+<form
+  className="chat-input"
+  onSubmit={(e) => { e.preventDefault(); handleSend(); }}
+  aria-label="Formulario para enviar mensaje"
+>
+  <input
+    id="geobot-input"
+    type="text"
+    ref={inputRef}
+    placeholder="¿Museos en La Laguna?"
+    value={input}
+    onChange={(e) => setInput(e.target.value)}
+    aria-label="Escribe tu pregunta sobre centros en Tenerife"
+    autoComplete="off"
+  />
+  <button type="submit" aria-label="Enviar mensaje">
+    <SendHorizontal />
+  </button>
+</form>
+```
+
+### Focus Management
+
+Auto-focus on input when chat opens (`src/components/home/ChatBot.tsx:53-58`):
+
+```tsx
+useEffect(() => {
+  if (isOpen) {
+    setTimeout(() => inputRef.current?.focus(), 100);
+    setLatestAnnouncement('¡Hola! Soy LearnBot...');
+  }
+}, [isOpen]);
+```
+
+## UI/UX Features
+
+### Typing Indicator
+
+Visual feedback while AI processes the response:
+
+```tsx
+{isTyping && (
+  <div className="message-wrapper bot-wrapper">
+    <img src={ChatBotIcon} alt="" className="message-avatar" />
+    <div className="message bot typing">
+      <span className="typing-dot" />
+      <span className="typing-dot" />
+      <span className="typing-dot" />
+    </div>
+  </div>
+)}
+```
+
+### Auto-Scroll
+
+Messages automatically scroll into view (`src/components/home/ChatBot.tsx:60-62`):
+
+```tsx
+useEffect(() => {
+  messagesEndRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+}, [messages, isTyping]);
+```
+
+### Error Notifications
+
+User-friendly error messages for network issues:
+
+```tsx
+{networkError && (
+  <div className="search-error-toast" role="alert" aria-live="assertive">
+    Sin conexión a Internet. LearnBot necesita acceso a la red.
+  </div>
+)}
+```
+
+## Usage Example
+
+### Basic Integration
+
+```tsx
+import React from 'react';
+import ChatBot from './components/home/ChatBot';
+
+function App() {
+  return (
+    <div className="App">
+      <YourMainContent />
+      <ChatBot />
+    </div>
+  );
+}
+```
+
+<Tip>
+Place the ChatBot component at the root level so it appears as a floating button accessible from any page.
+</Tip>
+
+### Example Conversations
+
+<Tabs>
+  <Tab title="Search by Type">
+    **User:** "¿Qué museos hay en Tenerife?"
+    
+    **LearnBot:** "En Tenerife encontrarás varios museos fascinantes. Te recomiendo el Museo de la Naturaleza y el Hombre en Santa Cruz, el Museo de Historia y Antropología en La Laguna, y el Museo de Arte Contemporáneo. ¿Te gustaría saber más sobre alguno en particular?"
+  </Tab>
+  
+  <Tab title="Search by Location">
+    **User:** "Centros culturales en La Orotava"
+    
+    **LearnBot:** "La Orotava cuenta con interesantes centros culturales como la Casa de los Balcones y el Liceo de Taoro. Ambos ofrecen exposiciones y actividades culturales durante todo el año."
+  </Tab>
+  
+  <Tab title="Specific Center">
+    **User:** "Información sobre la Biblioteca Municipal de Santa Cruz"
+    
+    **LearnBot:** "La Biblioteca Municipal de Santa Cruz está ubicada en el centro de la ciudad. Ofrece servicios de préstamo, salas de lectura, y actividades culturales. Teléfono: [número]. ¿Necesitas información sobre horarios o servicios específicos?"
+  </Tab>
+</Tabs>
+
+## API Configuration
+
+### Environment Variables
+
+Configure the Vercel backend URL:
+
+```typescript
+const VERCEL_URL = "https://geolearn-tenerife.vercel.app";
+```
+
+### Backend API Endpoints
+
+<AccordionGroup>
+  <Accordion title="POST /api/keywords" icon="key">
+    Extracts keywords from user query
+    
+    **Request:**
+    ```json
+    {
+      "userQuery": "¿Museos en La Laguna?"
+    }
+    ```
+    
+    **Response:**
+    ```json
+    {
+      "keywords": ["museos", "la laguna"]
+    }
+    ```
+  </Accordion>
+  
+  <Accordion title="POST /api/chat" icon="message">
+    Generates AI response with context
+    
+    **Request:**
+    ```json
+    {
+      "userQuery": "¿Museos en La Laguna?",
+      "contextData": [
+        {
+          "nombre": "Museo de Historia",
+          "tipo": "Museo",
+          "municipio": "La Laguna"
+        }
+      ]
+    }
+    ```
+    
+    **Response:**
+    ```json
+    {
+      "reply": "En La Laguna encontrarás el Museo de Historia..."
+    }
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Error Handling" icon="triangle-exclamation">
+    - Always provide fallback responses
+    - Handle network errors gracefully
+    - Implement retry logic for API calls
+    - Display user-friendly error messages
+  </Card>
+  
+  <Card title="Performance" icon="gauge-high">
+    - Debounce user input if needed
+    - Cache frequently requested data
+    - Limit context data to top 5 results
+    - Use loading indicators
+  </Card>
+  
+  <Card title="User Experience" icon="star">
+    - Keep responses conversational
+    - Provide follow-up suggestions
+    - Auto-scroll to new messages
+    - Focus input after sending
+  </Card>
+  
+  <Card title="Accessibility" icon="universal-access">
+    - Announce messages to screen readers
+    - Support keyboard navigation
+    - Provide clear button labels
+    - Use semantic HTML
+  </Card>
+</CardGroup>
+
+## Related Features
+
+- [Interactive Map](/features/interactive-map) - Visual exploration of centers
+- [Data Dashboard](/features/data-dashboard) - Statistics and analytics
+- [Accessibility](/features/accessibility) - Inclusive design features

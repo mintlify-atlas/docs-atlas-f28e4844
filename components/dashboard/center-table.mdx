@@ -1,0 +1,471 @@
+---
+title: 'CenterTable'
+description: 'Comprehensive table component for displaying, searching, filtering, and exporting educational and cultural center data'
+---
+
+## Overview
+
+The `CenterDetailsTable` component provides a complete data table solution with advanced features including search, pagination, favorites management, and CSV export. It's built using Capacitor plugins for native mobile functionality.
+
+## Main Components
+
+### CenterDetailsTable (Container)
+
+Main container component that orchestrates the table functionality.
+
+**Location**: `src/components/dashboard/CenterDetailsTable.tsx`
+
+<ParamField path="data" type="any[]" required>
+  Array of GeoJSON feature objects to display in the table.
+</ParamField>
+
+<ParamField path="searchTerm" type="string" required>
+  Current search term for filtering table data.
+</ParamField>
+
+<ParamField path="onSearchChange" type="(value: string) => void" required>
+  Callback function triggered when search input changes.
+</ParamField>
+
+### CenterTable (Display Component)
+
+Handles the actual table rendering with favorite toggle functionality.
+
+**Location**: `src/components/dashboard/CenterTable.tsx`
+
+<ParamField path="items" type="any[]" required>
+  Current page items to display (after pagination).
+</ParamField>
+
+<ParamField path="favorites" type="string[]" required>
+  Array of favorite center names.
+</ParamField>
+
+<ParamField path="showFavorites" type="boolean" required>
+  Whether currently displaying favorites-only view.
+</ParamField>
+
+<ParamField path="onToggleFavorite" type="(id: string) => void" required>
+  Callback to add/remove centers from favorites.
+</ParamField>
+
+## Features
+
+### 1. Search and Filtering
+
+The table supports text-based search and favorites filtering:
+
+```typescript
+const displayData = useMemo(() => { 
+  if (showFavorites) {
+    return data.filter(item => favorites.includes(item.properties?.nombre));
+  }
+  return data;
+}, [data, showFavorites, favorites]);
+```
+
+### 2. Pagination
+
+Automatic pagination with configurable items per page:
+
+```typescript
+const itemsPerPage = 10;
+const totalPages = Math.ceil(displayData.length / itemsPerPage);
+const indexOfLastItem = currentPage * itemsPerPage;
+const indexOfFirstItem = indexOfLastItem - itemsPerPage;
+const currentItems = displayData.slice(indexOfFirstItem, indexOfLastItem);
+```
+
+### 3. Favorites Management
+
+Persistent favorites using localStorage with real-time updates:
+
+```typescript
+const toggleFavorite = (id: string) => {
+  const newFavs = favorites.includes(id)
+    ? favorites.filter(fav => fav !== id)
+    : [...favorites, id];
+
+  setFavorites(newFavs);
+  localStorage.setItem('favs', JSON.stringify(newFavs));
+  window.dispatchEvent(new Event('favsUpdated'));
+};
+```
+
+### 4. CSV Export
+
+Native mobile export using Capacitor plugins:
+
+```typescript
+const exportToCSV = async () => {
+  // Create CSV content
+  const headers = ['Nombre', 'Municipio', 'Tipo', 'Direccion', 'CP', 'Web', 'Email', 'Telefono'];
+  const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+  
+  // Save and share
+  const result = await Filesystem.writeFile({
+    path: fileName,
+    data: csvContent,
+    directory: Directory.Documents,
+    encoding: Encoding.UTF8,
+  });
+
+  await Share.share({
+    title: 'Export CSV',
+    text: `Aquí tienes tu exportación CSV: ${fileName}`,
+    url: result.uri,
+    dialogTitle: 'Guardar o Compartir CSV'
+  });
+};
+```
+
+## Table Columns
+
+The table displays the following columns:
+
+| Column | Description | Data Field |
+|--------|-------------|------------|
+| Favorites | Star icon for favoriting | - |
+| Nombre | Center name | `properties.nombre` |
+| Municipio | Municipality | `properties.municipio_nombre` |
+| Tipo | Activity type (with color badge) | `properties.actividad_tipo` |
+| Dirección | Full address | Combined from `tipo_via_descripcion`, `direccion_nombre_via`, `direccion_numero` |
+| CP | Postal code | `properties.direccion_codigo_postal` |
+| Web | Website link | `properties.web` |
+| Email | Email link | `properties.email` |
+| Teléfono | Phone number | `properties.telefono` |
+
+## Data Display Features
+
+### Formatted Text
+
+All text is formatted using the `formatTitleCase` utility:
+
+```typescript
+import { formatTitleCase, ACTIVIDAD_COLORS } from '../../utils/Textutils.ts';
+
+<td>{formatTitleCase(p?.municipio_nombre)}</td>
+```
+
+### Color-Coded Badges
+
+Activity types are displayed with color-coded badges:
+
+```typescript
+const formattedType = formatTitleCase(p.actividad_tipo);
+
+<span
+  className="badge"
+  style={{
+    backgroundColor: ACTIVIDAD_COLORS[formattedType] || '#e2e8f0',
+    color: 'white',
+    border: 'none',
+  }}
+>
+  {formattedType}
+</span>
+```
+
+### External Links
+
+Links open in Capacitor Browser:
+
+```typescript
+const openUrl = async (e: React.MouseEvent, url: string) => {
+  e.preventDefault();
+  try {
+    await Browser.open({ url });
+  } catch (err) {
+    console.error('Error opening browser:', err);
+  }
+};
+```
+
+### Missing Data Handling
+
+Graceful handling of missing data:
+
+```typescript
+{p?.web ? (
+  <a href={p.web} className="table-link">
+    Web
+  </a>
+) : (
+  <span className="no-data">-</span>
+)}
+```
+
+## Accessibility Features
+
+### Keyboard Navigation
+
+Automatic skip to pagination after 3 seconds:
+
+```typescript
+const handleTableFocusEnter = () => {
+  autoSkipTimer.current = setTimeout(() => {
+    if (paginationRef.current) {
+      paginationRef.current.scrollIntoView({ behavior: 'smooth' });
+      const firstPaginationButton = paginationRef.current.querySelector('button');
+      if (firstPaginationButton) {
+        firstPaginationButton.focus();
+      }
+    }
+  }, 3000);
+};
+```
+
+### ARIA Labels
+
+```jsx
+<table aria-label="Listado de centros educativos y culturales">
+  <thead>
+    <tr>
+      <th scope="col" aria-label="Favoritos"></th>
+      <th scope="col">Nombre</th>
+      ...
+    </tr>
+  </thead>
+</table>
+```
+
+### Button States
+
+```jsx
+<button
+  onClick={() => onToggleFavorite(p.nombre)}
+  type="button"
+  aria-pressed={isFav}
+  aria-label={isFav 
+    ? `Quitar ${formatTitleCase(p.nombre)} de favoritos` 
+    : `Añadir ${formatTitleCase(p.nombre)} a favoritos`
+  }
+>
+  <Star
+    size={18}
+    fill={isFav ? '#fbc02d' : 'none'}
+    color={isFav ? '#fbc02d' : '#94a3b8'}
+    role="presentation"
+    aria-hidden="true"
+  />
+</button>
+```
+
+### Empty State Messages
+
+```jsx
+<td
+  colSpan={9}
+  role="status"
+  aria-live="polite"
+>
+  {showFavorites
+    ? 'No tienes centros favoritos guardados.'
+    : 'No se han encontrado centros.'}
+</td>
+```
+
+## Usage Examples
+
+### Basic Table
+
+```jsx
+import CenterDetailsTable from './components/dashboard/CenterDetailsTable';
+import { useState } from 'react';
+
+function Dashboard() {
+  const [data, setData] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  return (
+    <CenterDetailsTable
+      data={data}
+      searchTerm={searchTerm}
+      onSearchChange={setSearchTerm}
+    />
+  );
+}
+```
+
+### With Search Filtering
+
+```jsx
+import CenterDetailsTable from './components/dashboard/CenterDetailsTable';
+import { useState, useMemo } from 'react';
+
+function SearchableDashboard() {
+  const [allData, setAllData] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
+
+  // Filter data based on search term
+  const filteredData = useMemo(() => {
+    if (!searchTerm) return allData;
+    
+    return allData.filter(item => {
+      const props = item.properties;
+      const searchLower = searchTerm.toLowerCase();
+      
+      return (
+        props?.nombre?.toLowerCase().includes(searchLower) ||
+        props?.municipio_nombre?.toLowerCase().includes(searchLower) ||
+        props?.actividad_tipo?.toLowerCase().includes(searchLower)
+      );
+    });
+  }, [allData, searchTerm]);
+
+  return (
+    <CenterDetailsTable
+      data={filteredData}
+      searchTerm={searchTerm}
+      onSearchChange={setSearchTerm}
+    />
+  );
+}
+```
+
+### Complete Dashboard Integration
+
+```jsx
+import { useState, useEffect } from 'react';
+import CenterDetailsTable from './components/dashboard/CenterDetailsTable';
+import StatCards from './components/dashboard/StatCards';
+import DashboardCharts from './components/dashboard/DashboardCharts';
+
+function FullDashboard() {
+  const [features, setFeatures] = useState([]);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [filterMunicipio, setFilterMunicipio] = useState('Todos');
+  const [filterTipo, setFilterTipo] = useState('Todos');
+
+  useEffect(() => {
+    // Load GeoJSON data
+    fetch('/api/centers.geojson')
+      .then(res => res.json())
+      .then(data => setFeatures(data.features));
+  }, []);
+
+  // Apply filters
+  const filteredFeatures = features.filter(f => {
+    const matchesMunicipio = filterMunicipio === 'Todos' || 
+      f.properties?.municipio_nombre === filterMunicipio;
+    const matchesTipo = filterTipo === 'Todos' || 
+      f.properties?.actividad_tipo === filterTipo;
+    return matchesMunicipio && matchesTipo;
+  });
+
+  // Apply search
+  const searchedFeatures = filteredFeatures.filter(f => {
+    if (!searchTerm) return true;
+    const searchLower = searchTerm.toLowerCase();
+    const props = f.properties;
+    return (
+      props?.nombre?.toLowerCase().includes(searchLower) ||
+      props?.municipio_nombre?.toLowerCase().includes(searchLower)
+    );
+  });
+
+  return (
+    <div className="dashboard">
+      <StatCards 
+        features={filteredFeatures}
+        selectedActivity={filterTipo}
+      />
+      
+      <DashboardCharts
+        features={filteredFeatures}
+        filterMunicipio={filterMunicipio}
+        filterTipo={filterTipo}
+      />
+      
+      <CenterDetailsTable
+        data={searchedFeatures}
+        searchTerm={searchTerm}
+        onSearchChange={setSearchTerm}
+      />
+    </div>
+  );
+}
+```
+
+## Related Components
+
+The table system includes these sub-components:
+
+### CenterTableHeader
+
+Controls for search, favorites toggle, and CSV export.
+
+```typescript
+interface CenterTableHeaderProps {
+  showFavorites: boolean;
+  onToggleFavorites: () => void;
+  searchTerm: string;
+  onSearchChange: (value: string) => void;
+  onExportCsv: () => void;
+}
+```
+
+### CenterPagination
+
+Pagination controls with page navigation.
+
+```typescript
+interface CenterPaginationProps {
+  currentPage: number;
+  totalPages: number;
+  start: number;
+  end: number;
+  totalItems: number;
+  onPageChange: (page: number) => void;
+}
+```
+
+## Styling
+
+The component uses CSS classes from `assets/css/DashBoard/DashboardTable.css`:
+
+- `.advanced-list-section` - Main section container
+- `.glass` - Glassmorphism effect
+- `.table-container` - Scrollable table wrapper
+- `.table-link` - Styled hyperlinks
+- `.badge` - Activity type badges
+- `.no-data` - Missing data indicator
+- `.column-tipo` - Activity type column
+
+## Capacitor Plugins Used
+
+### Filesystem
+```typescript
+import { Filesystem, Directory, Encoding } from '@capacitor/filesystem';
+```
+Used for saving CSV exports to device storage.
+
+### Share
+```typescript
+import { Share } from '@capacitor/share';
+```
+Used for native share dialog for CSV files.
+
+### Dialog
+```typescript
+import { Dialog } from '@capacitor/dialog';
+```
+Used for error alerts during export.
+
+### Browser
+```typescript
+import { Browser } from '@capacitor/browser';
+```
+Used for opening external links in native browser.
+
+## Performance Considerations
+
+1. **Memoized Display Data**: Favorites filtering uses `useMemo`
+2. **Pagination**: Only renders current page items
+3. **Event Cleanup**: Properly cleans up timers and listeners
+4. **Efficient CSV Generation**: Processes data only when exporting
+
+## Related Components
+
+- [StatCards](/components/dashboard/stat-cards) - Dashboard KPI cards
+- [DashboardCharts](/components/dashboard/charts) - Data visualization charts

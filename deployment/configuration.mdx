@@ -1,0 +1,418 @@
+---
+title: Configuration
+description: Configure GeoLearn Tenerife for different environments and platforms
+---
+
+## Overview
+
+GeoLearn Tenerife's configuration is centralized in `capacitor.config.ts`, which controls app identity, native platform behavior, and plugin settings. This guide explains all configuration options.
+
+## Capacitor Configuration
+
+The main configuration file is located at `capacitor.config.ts`:
+
+```typescript
+import type { CapacitorConfig } from '@capacitor/cli';
+
+const config: CapacitorConfig = {
+  appId: 'com.geolearn.tenerife',
+  appName: 'GeoLearn Tenerife',
+  webDir: 'dist',
+  backgroundColor: '#000000',
+  plugins: {
+    SplashScreen: {
+      launchShowDuration: 10000,
+      launchAutoHide: false,
+      backgroundColor: "#000000",
+      showSpinner: false,
+      launchFadeOutDuration: 300
+    },
+    StatusBar: {
+      overlaysWebView: true,
+      style: "LIGHT"
+    }
+  },
+  ios: {
+    scrollEnabled: false,
+    contentInset: 'automatic'
+  }
+};
+
+export default config;
+```
+
+## Core Configuration
+
+### App Identity
+
+<ParamField path="appId" type="string" required>
+  **Value**: `com.geolearn.tenerife`
+
+  Unique identifier for the app across both iOS and Android platforms. This must match:
+  - iOS: Bundle Identifier in Xcode
+  - Android: Application ID in `build.gradle`
+
+  <Warning>
+    Changing `appId` after release requires publishing as a new app. Users cannot update to the new ID.
+  </Warning>
+</ParamField>
+
+<ParamField path="appName" type="string" required>
+  **Value**: `GeoLearn Tenerife`
+
+  Display name shown on device home screens and app stores. This appears:
+  - Under the app icon on iOS and Android
+  - In device settings and app switcher
+  - In system notifications
+</ParamField>
+
+### Build Configuration
+
+<ParamField path="webDir" type="string" required>
+  **Value**: `dist`
+
+  Directory containing the built web application. This is the output directory from Vite build:
+
+  ```bash
+  npm run build  # Creates dist/ directory
+  npx cap sync   # Copies dist/ to native projects
+  ```
+
+  The `webDir` must contain:
+  - `index.html` (entry point)
+  - JavaScript bundles
+  - CSS stylesheets
+  - Assets (images, fonts, etc.)
+</ParamField>
+
+<ParamField path="backgroundColor" type="string">
+  **Value**: `#000000` (black)
+
+  Background color shown:
+  - During app launch before web content loads
+  - When web content doesn't fill the entire screen
+  - In iOS safe areas on devices with notches
+
+  Uses hex color format. Black background matches the splash screen design.
+</ParamField>
+
+## Plugin Configuration
+
+### Splash Screen Plugin
+
+Controls the native splash screen behavior:
+
+<ParamField path="plugins.SplashScreen.launchShowDuration" type="number">
+  **Value**: `10000` (milliseconds)
+
+  Maximum time to display the splash screen. Set to 10 seconds to ensure:
+  - Web content fully loads on slower devices
+  - Map tiles and location data initialize
+  - First paint is complete before hiding splash
+</ParamField>
+
+<ParamField path="plugins.SplashScreen.launchAutoHide" type="boolean">
+  **Value**: `false`
+
+  When `false`, splash screen must be manually hidden via code:
+
+  ```typescript
+  import { SplashScreen } from '@capacitor/splash-screen';
+
+  // Hide when app is ready
+  await SplashScreen.hide();
+  ```
+
+  Manual control ensures the splash screen remains visible until the app is fully interactive.
+</ParamField>
+
+<ParamField path="plugins.SplashScreen.backgroundColor" type="string">
+  **Value**: `#000000`
+
+  Background color for the splash screen. Matches the main `backgroundColor` for seamless transition.
+</ParamField>
+
+<ParamField path="plugins.SplashScreen.showSpinner" type="boolean">
+  **Value**: `false`
+
+  When `false`, no loading spinner is shown. GeoLearn uses custom splash images instead of a generic spinner.
+</ParamField>
+
+<ParamField path="plugins.SplashScreen.launchFadeOutDuration" type="number">
+  **Value**: `300` (milliseconds)
+
+  Fade animation duration when transitioning from splash screen to app content. Quick 300ms fade provides smooth visual transition.
+</ParamField>
+
+### Status Bar Plugin
+
+Controls the native status bar appearance:
+
+<ParamField path="plugins.StatusBar.overlaysWebView" type="boolean">
+  **Value**: `true`
+
+  When `true`, web content renders behind the status bar. This provides:
+  - Full-screen immersive experience
+  - Content extends to screen edges
+  - Modern iOS/Android app appearance
+
+  Your CSS must include appropriate padding for status bar height.
+</ParamField>
+
+<ParamField path="plugins.StatusBar.style" type="string">
+  **Value**: `LIGHT`
+
+  Status bar text and icon color. Options:
+  - `LIGHT`: White text/icons (for dark backgrounds)
+  - `DARK`: Black text/icons (for light backgrounds)
+
+  Set to `LIGHT` to ensure visibility against the app's dark theme.
+</ParamField>
+
+## iOS-Specific Configuration
+
+<ParamField path="ios.scrollEnabled" type="boolean">
+  **Value**: `false`
+
+  Disables iOS bounce scrolling effect. When `false`:
+  - Web content doesn't rubber-band at edges
+  - Prevents overscroll bounce on map interactions
+  - Provides more native-like feel for map app
+
+  Essential for map-based applications to prevent scrolling interference.
+</ParamField>
+
+<ParamField path="ios.contentInset" type="string">
+  **Value**: `automatic`
+
+  Controls safe area insets. Options:
+  - `automatic`: System manages safe areas (notches, home indicator)
+  - `never`: No automatic insets applied
+
+  Set to `automatic` to ensure content respects:
+  - iPhone notch areas
+  - Home indicator space on newer iPhones
+  - Status bar height
+</ParamField>
+
+## Android Configuration
+
+<Note>
+  No Android-specific settings are configured in `capacitor.config.ts`. Android settings can be added if needed:
+
+  ```typescript
+  android: {
+    allowMixedContent: false,
+    captureInput: true,
+    webContentsDebuggingEnabled: false
+  }
+  ```
+</Note>
+
+## Environment-Specific Configuration
+
+For different environments (development, staging, production), you can create multiple config files:
+
+### Development Configuration
+
+Create `capacitor.config.dev.ts`:
+
+```typescript
+import type { CapacitorConfig } from '@capacitor/cli';
+
+const config: CapacitorConfig = {
+  appId: 'com.geolearn.tenerife.dev',
+  appName: 'GeoLearn Tenerife Dev',
+  webDir: 'dist',
+  server: {
+    url: 'http://192.168.1.100:5173',  // Your dev server IP
+    cleartext: true
+  },
+  // ... rest of config
+};
+
+export default config;
+```
+
+Use with:
+```bash
+npx cap sync --config capacitor.config.dev.ts
+```
+
+### Production Configuration
+
+Keep production settings in the default `capacitor.config.ts` without `server` configuration.
+
+## Plugin-Specific Configuration
+
+### Geolocation Plugin
+
+No additional configuration needed in `capacitor.config.ts`. Permissions are configured in native projects:
+
+**iOS**: Add to `ios/App/App/Info.plist`:
+```xml
+<key>NSLocationWhenInUseUsageDescription</key>
+<string>GeoLearn needs your location to show nearby points of interest</string>
+```
+
+**Android**: Automatically added to `AndroidManifest.xml` by Capacitor.
+
+### Filesystem Plugin
+
+No configuration required. Uses default app-specific directories:
+- **iOS**: App's Documents directory
+- **Android**: App's files directory
+
+### Network Plugin
+
+No configuration required. Monitors network connectivity automatically.
+
+## Build-Time Configuration
+
+### Vite Configuration
+
+The web build is configured in `vite.config.ts`:
+
+```typescript
+export default defineConfig({
+  plugins: [
+    react(),
+    ViteImageOptimizer({
+      test: /\.(jpe?g|png|gif|tiff|webp|avif)$/i,
+      includePublic: true,
+      logStats: true,
+      png: { quality: 70 },
+      jpeg: { quality: 70 },
+      jpg: { quality: 70 },
+      webp: { lossless: true, quality: 80 },
+    }),
+  ],
+  build: {
+    chunkSizeWarningLimit: 1600,
+    rollupOptions: {
+      output: {
+        manualChunks: undefined,
+      },
+    },
+  },
+});
+```
+
+Key settings:
+- **Image Optimization**: Compresses images during build
+- **Chunk Size**: Warning threshold set to 1600 KB
+- **Manual Chunks**: Disabled for simpler bundle structure
+
+## API and External Services
+
+### Google Gemini AI
+
+The app uses `@google/generative-ai` (v0.24.1) for AI features. Configuration is typically handled in code:
+
+```typescript
+import { GoogleGenerativeAI } from '@google/generative-ai';
+
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
+```
+
+<Warning>
+  API keys should never be committed to version control. Consider using:
+  - Environment variables for web builds
+  - Native secure storage for mobile apps
+  - Backend proxy for sensitive API calls
+</Warning>
+
+### Environment Variables
+
+Vite supports environment variables via `.env` files:
+
+**.env.local** (not committed):
+```bash
+VITE_GEMINI_API_KEY=your_api_key_here
+```
+
+Access in code:
+```typescript
+const apiKey = import.meta.env.VITE_GEMINI_API_KEY;
+```
+
+## Asset Configuration
+
+### App Icons and Splash Screens
+
+Generated using `@capacitor/assets` (v3.0.5):
+
+```bash
+npm install @capacitor/assets --save-dev
+npx capacitor-assets generate
+```
+
+Source images should be placed in:
+- `resources/icon.png` (1024x1024 icon)
+- `resources/splash.png` (2732x2732 splash screen)
+
+Generated assets are placed in:
+- iOS: `ios/App/App/Assets.xcassets/`
+- Android: `android/app/src/main/res/`
+
+## Configuration Validation
+
+Validate your Capacitor configuration:
+
+```bash
+npx cap doctor
+```
+
+This checks:
+- Capacitor version compatibility
+- Required dependencies
+- Native project configuration
+- Plugin installation status
+
+## Updating Configuration
+
+After modifying `capacitor.config.ts`:
+
+<Steps>
+  <Step title="Sync Changes">
+    ```bash
+    npx cap sync
+    ```
+  </Step>
+
+  <Step title="Rebuild Native Projects">
+    **iOS**:
+    ```bash
+    npx cap open ios
+    # Clean build in Xcode: Shift+Cmd+K, then Cmd+B
+    ```
+
+    **Android**:
+    ```bash
+    npx cap open android
+    # Clean build in Android Studio: Build > Clean Project
+    ```
+  </Step>
+
+  <Step title="Test Changes">
+    Run the app on device or simulator to verify configuration changes took effect.
+  </Step>
+</Steps>
+
+## Security Considerations
+
+<Warning>
+  **Never commit sensitive data** to `capacitor.config.ts`:
+  - API keys
+  - Authentication tokens
+  - Server passwords
+  - Encryption keys
+
+  Use environment variables or native secure storage instead.
+</Warning>
+
+## Next Steps
+
+- [Build for Mobile](/deployment/mobile-build) - Complete build instructions
+- [Capacitor Documentation](https://capacitorjs.com/docs) - Official Capacitor docs
+- [Plugin Configuration](https://capacitorjs.com/docs/plugins) - Individual plugin settings

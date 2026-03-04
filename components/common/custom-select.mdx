@@ -1,0 +1,364 @@
+---
+title: CustomSelect
+description: Accessible custom dropdown select component with icon integration and keyboard navigation
+---
+
+## Overview
+
+CustomSelect is a fully accessible dropdown select component that provides a custom-styled alternative to native HTML select elements. It includes icon integration, keyboard navigation, and proper ARIA attributes for screen readers.
+
+### Key Features
+
+- **Custom Styling**: Fully styleable dropdown with glassmorphism effect
+- **Icon Integration**: Display Lucide icons alongside the selected value
+- **Keyboard Navigation**: Full keyboard support (Enter, Space, Tab)
+- **Accessibility**: Complete ARIA implementation
+- **Click Outside**: Automatically closes when clicking outside
+- **Disabled State**: Built-in support for disabled mode
+- **Optional Default**: Can hide or show default "Todos" option
+
+## Component Props
+
+Location: `common/CustomSelect.tsx:6-15`
+
+```typescript
+interface CustomSelectProps {
+  value: string;
+  onChange: (val: string) => void;
+  options: string[];
+  placeholder?: string;
+  defaultLabel?: string;
+  icon: LucideIcon;
+  disabled?: boolean;
+  hideDefaultOption?: boolean;
+}
+```
+
+<ParamField path="value" type="string" required>
+  Currently selected value. Use "Todos" for the default/all option.
+</ParamField>
+
+<ParamField path="onChange" type="(val: string) => void" required>
+  Callback function invoked when selection changes. Receives the new value as parameter.
+</ParamField>
+
+<ParamField path="options" type="string[]" required>
+  Array of selectable option strings. These will be formatted with title case automatically.
+</ParamField>
+
+<ParamField path="placeholder" type="string">
+  Optional placeholder text. Used in aria-label construction.
+</ParamField>
+
+<ParamField path="defaultLabel" type="string" default="Todos">
+  Label for the default/all option. Defaults to "Todos".
+</ParamField>
+
+<ParamField path="icon" type="LucideIcon" required>
+  Lucide React icon component to display on the left side of the select trigger.
+</ParamField>
+
+<ParamField path="disabled" type="boolean" default={false}>
+  If true, disables the dropdown and prevents interaction.
+</ParamField>
+
+<ParamField path="hideDefaultOption" type="boolean" default={false}>
+  If true, hides the default "Todos" option from the dropdown list.
+</ParamField>
+
+## Text Formatting
+
+Location: `common/CustomSelect.tsx:3`
+
+The component uses `formatTitleCase` utility to format option text:
+
+```typescript
+import { formatTitleCase } from '../../utils/Textutils.ts';
+```
+
+Example: `"santa cruz de tenerife"` → `"Santa Cruz De Tenerife"`
+
+## Click Outside Detection
+
+Location: `common/CustomSelect.tsx:30-38`
+
+```typescript
+useEffect(() => {
+  const handleClickOutside = (event: MouseEvent) => {
+    if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+      setIsOpen(false);
+    }
+  };
+  document.addEventListener('mousedown', handleClickOutside);
+  return () => document.removeEventListener('mousedown', handleClickOutside);
+}, []);
+```
+
+Automatically closes the dropdown when clicking outside the component.
+
+## Trigger Button
+
+Location: `common/CustomSelect.tsx:42-66`
+
+```tsx
+<div
+  className={`select-trigger ${isOpen ? 'active' : ''} ${disabled ? 'disabled' : ''}`}
+  onClick={() => {
+    if (!disabled) setIsOpen(!isOpen);
+  }}
+  role="combobox"
+  tabIndex={disabled ? -1 : 0}
+  aria-haspopup="listbox"
+  aria-expanded={isOpen}
+  aria-controls="custom-select-listbox"
+  aria-disabled={disabled}
+  aria-label={`Filtro ${placeholder || defaultLabel}. Selección actual: ${value === 'Todos' ? defaultLabel : formatTitleCase(value)}`}
+  onKeyDown={e => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      setIsOpen(prev => !prev);
+    }
+  }}
+>
+  <Icon size={24} className="pin-icon" />
+  <span className="selected-text">
+    {value === 'Todos' ? defaultLabel : formatTitleCase(value)}
+  </span>
+  <ChevronDown size={18} className={`arrow ${isOpen ? 'rotate' : ''}`} />
+</div>
+```
+
+### Trigger Elements
+
+1. **Icon**: Display selected icon on the left
+2. **Selected Text**: Current value with title case formatting
+3. **Chevron**: Rotates when dropdown is open
+
+## Dropdown Options
+
+Location: `common/CustomSelect.tsx:68-120`
+
+```tsx
+{isOpen && (
+  <div
+    id="custom-select-listbox"
+    className="select-options-dropdown glass"
+    role="listbox"
+    aria-label={defaultLabel}
+  >
+    {!hideDefaultOption && (
+      <div
+        className={`option-item ${value === 'Todos' ? 'selected' : ''}`}
+        onClick={() => {
+          onChange('Todos');
+          setIsOpen(false);
+        }}
+        role="option"
+        tabIndex={0}
+        aria-selected={value === 'Todos'}
+        onKeyDown={e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onChange('Todos');
+            setIsOpen(false);
+          }
+        }}
+      >
+        {defaultLabel}
+      </div>
+    )}
+    {options.map(opt => (
+      <div
+        key={opt}
+        className={`option-item ${value === opt ? 'selected' : ''}`}
+        onClick={() => {
+          onChange(opt);
+          setIsOpen(false);
+        }}
+        role="option"
+        tabIndex={0}
+        aria-selected={value === opt}
+        onKeyDown={e => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            onChange(opt);
+            setIsOpen(false);
+          }
+        }}
+      >
+        <span aria-hidden="true">{formatTitleCase(opt)}</span>
+      </div>
+    ))}
+  </div>
+)}
+```
+
+### Option Selection
+
+- Click or keyboard (Enter/Space) to select
+- Dropdown closes automatically after selection
+- Selected option highlighted with `.selected` class
+
+## Accessibility Features
+
+### ARIA Attributes
+
+- `role="combobox"` - Identifies the select trigger
+- `role="listbox"` - Identifies the options container
+- `role="option"` - Each selectable option
+- `aria-expanded` - Indicates dropdown open/closed state
+- `aria-selected` - Indicates currently selected option
+- `aria-disabled` - Indicates disabled state
+- `aria-label` - Descriptive label for screen readers
+
+### Keyboard Support
+
+| Key | Action |
+|-----|--------|
+| Enter | Toggle dropdown / Select option |
+| Space | Toggle dropdown / Select option |
+| Tab | Focus navigation (standard behavior) |
+
+## Usage Examples
+
+### Basic Usage
+
+```tsx
+import CustomSelect from './components/common/CustomSelect';
+import { MapPin } from 'lucide-react';
+import { useState } from 'react';
+
+function LocationFilter() {
+  const [municipality, setMunicipality] = useState('Todos');
+  
+  const municipalities = [
+    'santa cruz de tenerife',
+    'la laguna',
+    'puerto de la cruz',
+    'arona',
+    'adeje'
+  ];
+
+  return (
+    <CustomSelect
+      value={municipality}
+      onChange={setMunicipality}
+      options={municipalities}
+      icon={MapPin}
+      placeholder="Municipio"
+      defaultLabel="Todos los municipios"
+    />
+  );
+}
+```
+
+### With Hidden Default Option
+
+```tsx
+import CustomSelect from './components/common/CustomSelect';
+import { School } from 'lucide-react';
+import { useState } from 'react';
+
+function EducationTypeSelect() {
+  const [type, setType] = useState('primaria');
+  
+  const types = ['primaria', 'secundaria', 'universitaria'];
+
+  return (
+    <CustomSelect
+      value={type}
+      onChange={setType}
+      options={types}
+      icon={School}
+      hideDefaultOption={true}
+    />
+  );
+}
+```
+
+### Disabled State
+
+```tsx
+import CustomSelect from './components/common/CustomSelect';
+import { Filter } from 'lucide-react';
+
+function DisabledFilter() {
+  return (
+    <CustomSelect
+      value="Todos"
+      onChange={() => {}}
+      options={['option1', 'option2']}
+      icon={Filter}
+      disabled={true}
+      placeholder="Not available"
+    />
+  );
+}
+```
+
+### Multiple Filters
+
+```tsx
+import CustomSelect from './components/common/CustomSelect';
+import { MapPin, School, Calendar } from 'lucide-react';
+import { useState } from 'react';
+
+function MultipleFilters() {
+  const [municipality, setMunicipality] = useState('Todos');
+  const [category, setCategory] = useState('Todos');
+  const [year, setYear] = useState('Todos');
+
+  return (
+    <div className="filters">
+      <CustomSelect
+        value={municipality}
+        onChange={setMunicipality}
+        options={['santa cruz', 'la laguna', 'puerto de la cruz']}
+        icon={MapPin}
+        placeholder="Municipio"
+      />
+      
+      <CustomSelect
+        value={category}
+        onChange={setCategory}
+        options={['primaria', 'secundaria', 'universidad']}
+        icon={School}
+        placeholder="Categoría"
+      />
+      
+      <CustomSelect
+        value={year}
+        onChange={setYear}
+        options={['2024', '2023', '2022']}
+        icon={Calendar}
+        placeholder="Año"
+      />
+    </div>
+  );
+}
+```
+
+## Styling
+
+The component uses:
+- `CustomSelect.css` - All dropdown styles including glassmorphism effect
+
+### CSS Classes
+
+- `.custom-select-container` - Root container
+- `.select-trigger` - Clickable trigger button
+- `.select-trigger.active` - Open state
+- `.select-trigger.disabled` - Disabled state
+- `.select-options-dropdown` - Dropdown container
+- `.select-options-dropdown.glass` - Glassmorphism effect
+- `.option-item` - Individual option
+- `.option-item.selected` - Selected option
+- `.pin-icon` - Icon element
+- `.arrow` - Chevron icon
+- `.arrow.rotate` - Rotated chevron when open
+
+## Dependencies
+
+- `react` - Core library (useState, useRef, useEffect)
+- `lucide-react` - Icon components (ChevronDown, and user-provided icon)
+- `Textutils` - Text formatting utility (`formatTitleCase`)

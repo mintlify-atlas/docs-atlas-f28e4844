@@ -1,0 +1,284 @@
+---
+title: "Map Logic Utilities"
+description: "Utility functions for map markers, colors, filtering, and layer management"
+---
+
+## Overview
+
+The `mapLogic.ts` module provides essential utility functions for styling map markers, categorizing centers into layers, determining colors based on activity types, and filtering features. These functions are used throughout the map component to provide consistent visual styling and behavior.
+
+**Location:** `src/components/map/utils/mapLogic.ts`
+
+## Marker Icons
+
+### userLocationIcon
+
+```typescript
+export const userLocationIcon: L.DivIcon
+```
+
+A Leaflet DivIcon representing the user's current location on the map. Displays as a blue circle with a white border and animated pulse effect.
+
+**Properties:**
+- Blue background (`#4285F4`)
+- 20x20px size
+- Pulsing animation
+- White border with shadow
+
+**Defined at:** `mapLogic.ts:5-30`
+
+---
+
+### getIcon
+
+```typescript
+export const getIcon = (
+  tipo: string,
+  nombre: string,
+  isSelected: boolean
+): L.DivIcon
+```
+
+Generates a custom Leaflet marker icon based on the center's type, name, and selection state.
+
+<ParamField path="tipo" type="string" required>
+  Activity type (e.g., `"museo"`, `"biblioteca"`, `"enseñanza especializada"`)
+</ParamField>
+
+<ParamField path="nombre" type="string" required>
+  Name of the center (used to detect specific types like "teatro" or "auditorio")
+</ParamField>
+
+<ParamField path="isSelected" type="boolean" required>
+  Whether this marker is currently selected
+</ParamField>
+
+**Returns:** Leaflet DivIcon with custom styling
+
+**Behavior:**
+- Selected markers are larger (22px vs 18px) with inverted colors and glow effect
+- Color is determined by activity type:
+  - Museums: `#e74c3c` (red)
+  - Theaters/Auditoriums: `#e67e22` (orange)
+  - Libraries/Ludotecas: `#f1c40f` (yellow)
+  - Cultural centers: `#9b59b6` (purple)
+  - Default: `#3498db` (blue)
+
+**Example:**
+```typescript
+const icon = getIcon(
+  'museo',
+  'Museo de la Naturaleza',
+  false
+);
+```
+
+**Defined at:** `mapLogic.ts:32-66`
+
+---
+
+## Color Functions
+
+### getMarkerColor
+
+```typescript
+export const getMarkerColor = (
+  tipo: string,
+  nombre: string
+): string
+```
+
+Determines the marker color based on activity type and name.
+
+<ParamField path="tipo" type="string" required>
+  Activity type from center properties
+</ParamField>
+
+<ParamField path="nombre" type="string" required>
+  Name of the center
+</ParamField>
+
+**Returns:** Hex color code string
+
+**Color mapping:**
+- `#e74c3c` - Museums
+- `#e67e22` - Theaters/Auditoriums  
+- `#f1c40f` - Libraries
+- `#9b59b6` - Cultural centers
+- `#3498db` - Default/Others
+
+**Example:**
+```typescript
+const color = getMarkerColor(
+  'biblioteca',
+  'Biblioteca Municipal'
+);
+// Returns: '#f1c40f'
+```
+
+**Defined at:** `mapLogic.ts:68-76`
+
+---
+
+### getActiveLayerColor
+
+```typescript
+export const getActiveLayerColor = (
+  activeLayer: string
+): string
+```
+
+Returns the color associated with a specific layer.
+
+<ParamField path="activeLayer" type="string" required>
+  Layer identifier (`"museo"`, `"teatro"`, `"biblioteca"`, `"cultural"`, `"favoritos"`, or `"otros"`)
+</ParamField>
+
+**Returns:** Hex color code string
+
+**Example:**
+```typescript
+const color = getActiveLayerColor('museo');
+// Returns: '#e74c3c'
+```
+
+**Defined at:** `mapLogic.ts:97-112`
+
+---
+
+## Layer Classification
+
+### getLayerFromType
+
+```typescript
+export const getLayerFromType = (type: string): string
+```
+
+Determines which layer a center belongs to based on its activity type.
+
+<ParamField path="type" type="string" required>
+  Activity type string
+</ParamField>
+
+**Returns:** Layer identifier string (`"museo"`, `"teatro"`, `"biblioteca"`, `"cultural"`, or `"otros"`)
+
+**Example:**
+```typescript
+const layer = getLayerFromType('enseñanza especializada');
+// Returns: 'otros'
+
+const layer2 = getLayerFromType('museo');
+// Returns: 'museo'
+```
+
+**Defined at:** `mapLogic.ts:78-85`
+
+---
+
+### findLayerForItem
+
+```typescript
+export const findLayerForItem = (
+  feature: GeoJsonFeature
+): string
+```
+
+Finds the appropriate layer for a GeoJSON feature by examining both its activity type and name.
+
+<ParamField path="feature" type="GeoJsonFeature" required>
+  GeoJSON feature object with properties
+</ParamField>
+
+**Returns:** Layer identifier string
+
+**Behavior:**
+- Checks both `actividad_tipo` and `nombre` fields
+- More comprehensive than `getLayerFromType` as it also considers the name
+- Used when focusing on a specific feature
+
+**Example:**
+```typescript
+const layer = findLayerForItem({
+  geometry: { coordinates: [-16.5, 28.4] },
+  properties: {
+    nombre: 'Teatro Guimerá',
+    actividad_tipo: 'enseñanza especializada',
+    // ... other properties
+  }
+});
+// Returns: 'teatro' (detected from name)
+```
+
+**Defined at:** `mapLogic.ts:87-95`
+
+---
+
+## Filtering
+
+### filterFeatures
+
+```typescript
+export const filterFeatures = (
+  features: GeoJsonFeature[],
+  activeLayer: string,
+  activityFilter: string | null,
+  favNames: string[],
+): GeoJsonFeature[]
+```
+
+Filters the feature array based on active layer, activity filter, and favorites.
+
+<ParamField path="features" type="GeoJsonFeature[]" required>
+  Array of all GeoJSON features
+</ParamField>
+
+<ParamField path="activeLayer" type="string" required>
+  Currently active layer (`"museo"`, `"teatro"`, `"biblioteca"`, `"cultural"`, `"favoritos"`, or `"otros"`)
+</ParamField>
+
+<ParamField path="activityFilter" type="string | null" required>
+  Optional specific activity type to filter by (takes precedence over layer)
+</ParamField>
+
+<ParamField path="favNames" type="string[]" required>
+  Array of favorite center names (exact matches)
+</ParamField>
+
+**Returns:** Filtered array of GeoJSON features
+
+**Behavior:**
+1. If `activityFilter` is set, only returns features matching that activity type
+2. If `activeLayer` is `"favoritos"`, only returns favorites
+3. If `activeLayer` is `"otros"`, returns everything that doesn't fit other categories
+4. Otherwise, filters by the specific layer category
+
+**Example:**
+```typescript
+const filtered = filterFeatures(
+  allFeatures,
+  'museo',
+  null,
+  []
+);
+// Returns only museum features
+
+const withActivityFilter = filterFeatures(
+  allFeatures,
+  'otros',
+  'enseñanza especializada',
+  []
+);
+// Returns only features with activity type matching 'enseñanza especializada'
+```
+
+**Defined at:** `mapLogic.ts:114-151`
+
+---
+
+## Type Imports
+
+```typescript
+import type { GeoJsonFeature } from './mapTypes.ts';
+```
+
+The module uses the `GeoJsonFeature` type from `mapTypes.ts` for type safety.

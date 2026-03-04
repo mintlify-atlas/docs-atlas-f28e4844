@@ -1,0 +1,316 @@
+---
+title: Development
+description: Learn how to develop GeoLearn Tenerife locally with hot reload, debugging tools, and best practices
+---
+
+## Starting the Development Server
+
+To start developing GeoLearn Tenerife, run the development server:
+
+<CodeGroup>
+  ```bash npm
+  npm run dev
+  ```
+
+  ```bash yarn
+  yarn dev
+  ```
+
+  ```bash pnpm
+  pnpm dev
+  ```
+</CodeGroup>
+
+The development server will start on `http://localhost:5173` by default (Vite's default port). The terminal will display:
+
+```bash
+VITE v7.2.4  ready in XXX ms
+
+➜  Local:   http://localhost:5173/
+➜  Network: use --host to expose
+```
+
+<Note>
+  Vite provides extremely fast Hot Module Replacement (HMR), so your changes will appear instantly in the browser without a full page reload.
+</Note>
+
+## Development Workflow
+
+<Steps>
+  <Step title="Start the dev server">
+    Run `npm run dev` to start the Vite development server with hot reload enabled.
+  </Step>
+
+  <Step title="Make your changes">
+    Edit files in the `src/` directory. Changes will be reflected immediately in your browser thanks to HMR.
+  </Step>
+
+  <Step title="Lint your code">
+    Run the linter to catch potential issues:
+
+    ```bash
+    npm run lint
+    ```
+
+    This uses ESLint with React-specific rules to ensure code quality.
+  </Step>
+
+  <Step title="Test in browser">
+    Open `http://localhost:5173` in your browser to test your changes.
+  </Step>
+</Steps>
+
+## Project Structure Overview
+
+Understanding the project structure will help you navigate the codebase efficiently:
+
+### Core Directories
+
+#### `src/app/`
+Contains application routing and page-level components. This is where the main navigation structure is defined.
+
+#### `src/components/`
+Reusable React components that can be used across different pages:
+- UI components (buttons, cards, modals)
+- Map components (using React Leaflet)
+- Layout components
+- Shared functionality
+
+#### `src/pages/`
+Page-level components that correspond to different routes in the application.
+
+#### `src/services/`
+Service integrations and API calls:
+- Google Generative AI integration
+- Data fetching utilities
+- External API integrations
+
+#### `src/utils/`
+Utility functions and helpers:
+- Data transformation
+- Validation
+- Common calculations
+- Type definitions
+
+#### `src/assets/`
+Static assets including:
+- Images
+- Icons
+- Fonts
+- Other media files
+
+<Note>
+  Images in `src/assets/` are automatically optimized during the build process using the Vite Image Optimizer plugin.
+</Note>
+
+## Hot Module Replacement (HMR)
+
+Vite's HMR allows you to see changes instantly without losing application state:
+
+- **React Component Changes**: Components update immediately while preserving state
+- **CSS Changes**: Styles update without page reload
+- **Fast Refresh**: React Fast Refresh is enabled for better developer experience
+
+<Warning>
+  Some changes (like modifications to `capacitor.config.ts` or `vite.config.ts`) require restarting the development server.
+</Warning>
+
+## Development Tools
+
+### TypeScript Support
+
+GeoLearn Tenerife is built with TypeScript 5.9.x with strict type checking enabled:
+
+- Full IntelliSense support in VS Code
+- Type safety for React components
+- Strict mode enabled for better code quality
+- Type definitions for all major libraries
+
+### Available Scripts
+
+The following npm scripts are available for development:
+
+```json
+"dev"         - Start Vite development server
+"build"       - Build for production (includes TypeScript compilation)
+"preview"     - Preview production build locally
+"lint"        - Run ESLint on the codebase
+"update-data" - Run the UpdateData.js script to refresh application data
+```
+
+### Linting
+
+The project uses ESLint with the following configurations:
+- `@eslint/js` for JavaScript rules
+- `eslint-plugin-react-hooks` for React Hooks rules
+- `eslint-plugin-react-refresh` for Fast Refresh compatibility
+- `typescript-eslint` for TypeScript-specific rules
+
+Run the linter:
+
+```bash
+npm run lint
+```
+
+### Code Formatting
+
+The project includes Biome (v2.4.2) for fast code formatting and linting:
+
+```bash
+npx biome check .
+```
+
+## Debugging
+
+### Browser DevTools
+
+Use Chrome/Firefox DevTools for debugging:
+
+- **Console**: View logs and errors
+- **Network Tab**: Monitor API requests
+- **React DevTools**: Inspect React component tree and props
+- **Sources Tab**: Set breakpoints and debug TypeScript code
+
+### Source Maps
+
+Vite generates source maps automatically in development mode, allowing you to debug TypeScript code directly in the browser.
+
+## Working with Capacitor
+
+### Testing Native Features
+
+To test native Capacitor features (geolocation, file system, etc.) during development:
+
+1. **Web Preview** (Limited): Some features work in the browser with browser APIs
+2. **Mobile Preview**: For full native feature testing, use Capacitor's live reload:
+
+```bash
+npx cap run android
+# or
+npx cap run ios
+```
+
+### Sync Web Assets
+
+After making changes, sync your web code to native projects:
+
+```bash
+npx cap sync
+```
+
+<Note>
+  Capacitor plugins used in this project:
+  - `@capacitor/geolocation` - Location services
+  - `@capacitor/filesystem` - File system access
+  - `@capacitor/network` - Network status monitoring
+  - `@capacitor/share` - Native share functionality
+  - `@capacitor/browser` - In-app browser
+  - `@capacitor/dialog` - Native dialogs
+  - `@capacitor/splash-screen` - Splash screen control
+  - `@capacitor/status-bar` - Status bar customization
+</Note>
+
+## Common Development Tasks
+
+### Adding a New Component
+
+1. Create a new file in `src/components/`
+2. Define your React component with TypeScript
+3. Export the component
+4. Import and use it in your pages
+
+### Adding a New Page
+
+1. Create a new component in `src/pages/`
+2. Add routing in `src/app/`
+3. Update navigation if needed
+
+### Working with the Map
+
+GeoLearn Tenerife uses React Leaflet for map functionality:
+
+```tsx
+import { MapContainer, TileLayer, Marker } from 'react-leaflet';
+import 'leaflet/dist/leaflet.css';
+```
+
+The project also includes `react-leaflet-cluster` for marker clustering.
+
+### Updating Application Data
+
+To refresh the application's data, run:
+
+```bash
+npm run update-data
+```
+
+This executes the `UpdateData.js` script which updates the app's content.
+
+<Warning>
+  The `build` script automatically runs `update-data` before building, so you don't need to run it manually before production builds.
+</Warning>
+
+## Environment Configuration
+
+### Vite Environment Variables
+
+Create a `.env` file in the root directory for environment variables:
+
+```bash
+VITE_API_KEY=your_api_key_here
+VITE_API_URL=https://api.example.com
+```
+
+Access them in your code:
+
+```typescript
+const apiKey = import.meta.env.VITE_API_KEY;
+```
+
+<Note>
+  Only variables prefixed with `VITE_` are exposed to your Vite-processed code. Never commit sensitive keys to version control.
+</Note>
+
+## Performance Tips
+
+### Image Optimization
+
+The project uses `vite-plugin-image-optimizer` to automatically optimize images:
+
+- JPEG/JPG: 70% quality
+- PNG: 70% quality
+- WebP: 80% quality (lossless)
+- Optimization applies to both `src/assets/` and `public/` directories
+
+### Code Splitting
+
+Vite automatically handles code splitting. The build configuration sets a chunk size warning limit of 1600 KB.
+
+## Next Steps
+
+- Learn how to [build for production](/getting-started/building)
+- Explore Capacitor's native APIs
+- Configure the app for deployment
+
+## Troubleshooting
+
+### Port Already in Use
+
+If port 5173 is already in use, Vite will automatically try the next available port (5174, 5175, etc.).
+
+### TypeScript Errors
+
+Run TypeScript compilation to check for errors:
+
+```bash
+npx tsc -b
+```
+
+### Module Not Found
+
+Clear the Vite cache and restart:
+
+```bash
+rm -rf node_modules/.vite
+npm run dev
+```

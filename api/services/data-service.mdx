@@ -1,0 +1,251 @@
+---
+title: "DataService API"
+description: "Local data service for querying and analyzing GeoLearn Tenerife's educational and cultural centers dataset"
+---
+
+## Overview
+
+The DataService provides client-side functions to interact with Tenerife's educational and cultural centers dataset. It loads and processes GeoJSON data from local files, performing keyword-based searches and statistical analysis.
+
+**Data Source**: `/data/centros-educativos-y-culturales.geojson`
+
+## Functions
+
+### findRelevantData
+
+Searches the educational and cultural centers dataset for entries matching the provided keywords. Returns up to 5 results ranked by relevance score.
+
+```typescript
+findRelevantData(keywords: string[]): Promise<CenterResult[]>
+```
+
+<ParamField path="keywords" type="string[]" required>
+  Array of search keywords to match against center names, types, and municipalities. Keywords are case-insensitive and matched against combined text fields.
+</ParamField>
+
+<ResponseField name="result" type="CenterResult[]">
+  Array of matching centers, sorted by relevance (max 5 results)
+  
+  <Expandable title="CenterResult properties">
+    <ResponseField name="nombre" type="string">
+      Name of the educational or cultural center
+    </ResponseField>
+    
+    <ResponseField name="tipo" type="string">
+      Type/category of the center (e.g., 'Biblioteca', 'Ludoteca', 'Museo', 'Archivo Histórico')
+    </ResponseField>
+    
+    <ResponseField name="municipio" type="string">
+      Municipality where the center is located (defaults to 'Tenerife' if not specified)
+    </ResponseField>
+    
+    <ResponseField name="telefono" type="string">
+      Contact phone number (returns 'No disponible' if not provided)
+    </ResponseField>
+    
+    <ResponseField name="info_extra" type="string">
+      Additional information including the original category from the dataset
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+#### Search Algorithm
+
+The function implements a scoring system:
+- **+10 points**: Each keyword match in name, type, or municipality
+- **+5 bonus points**: Keyword found in the center name
+- **Random bonus**: Small random value to vary results
+- **Minimum threshold**: Score must exceed 1 to be included
+
+#### Type Detection
+
+The service automatically detects and normalizes center types based on name patterns:
+- Names containing 'ludoteca' → 'Ludoteca'
+- Names containing 'archivo' → 'Archivo Histórico'
+- Names containing 'biblioteca' → 'Biblioteca'
+- Otherwise uses `actividad_tipo` from the dataset
+
+#### Usage Example
+
+```typescript
+import { findRelevantData } from './services/DataService';
+
+// Search for libraries in La Laguna
+const keywords = ['biblioteca', 'la laguna'];
+const results = await findRelevantData(keywords);
+
+console.log(results);
+// [
+//   {
+//     nombre: 'Biblioteca Municipal de La Laguna',
+//     tipo: 'Biblioteca',
+//     municipio: 'San Cristóbal de La Laguna',
+//     telefono: '922 601 234',
+//     info_extra: 'Categoría original: Biblioteca'
+//   },
+//   ...
+// ]
+```
+
+#### Error Handling
+
+```typescript
+try {
+  const results = await findRelevantData(['museo']);
+  if (results.length === 0) {
+    console.log('No matching centers found');
+  }
+} catch (error) {
+  // Function catches errors internally and returns empty array
+  // Check console for detailed error messages
+}
+```
+
+<Note>
+  The function returns an empty array `[]` if:
+  - The GeoJSON file cannot be loaded
+  - The file format is invalid
+  - No centers match the search criteria
+  - An error occurs during processing
+</Note>
+
+---
+
+### getStats
+
+Retrieves statistical summaries of educational and cultural centers by category.
+
+```typescript
+getStats(): Promise<Statistics | null>
+```
+
+<ResponseField name="result" type="Statistics | null">
+  Object containing counts by category, or `null` if data cannot be loaded
+  
+  <Expandable title="Statistics properties">
+    <ResponseField name="bibliotecas" type="number">
+      Number of libraries in the dataset
+    </ResponseField>
+    
+    <ResponseField name="museos" type="number">
+      Number of museums in the dataset
+    </ResponseField>
+    
+    <ResponseField name="centrosEducativos" type="number">
+      Number of educational centers (includes teaching facilities and childcare)
+    </ResponseField>
+    
+    <ResponseField name="centrosCulturales" type="number">
+      Number of cultural centers
+    </ResponseField>
+  </Expandable>
+</ResponseField>
+
+#### Classification Rules
+
+Centers are classified based on their `actividad_tipo` field:
+- **Bibliotecas**: Type contains 'biblioteca'
+- **Museos**: Type contains 'museo'
+- **Centros Educativos**: Type contains 'enseñanza' or 'guarderias'
+- **Centros Culturales**: Type contains 'cultural'
+
+#### Usage Example
+
+```typescript
+import { getStats } from './services/DataService';
+
+const stats = await getStats();
+
+if (stats) {
+  console.log(`Bibliotecas: ${stats.bibliotecas}`);
+  console.log(`Museos: ${stats.museos}`);
+  console.log(`Centros Educativos: ${stats.centrosEducativos}`);
+  console.log(`Centros Culturales: ${stats.centrosCulturales}`);
+} else {
+  console.error('Failed to load statistics');
+}
+
+// Example output:
+// Bibliotecas: 42
+// Museos: 18
+// Centros Educativos: 156
+// Centros Culturales: 23
+```
+
+#### Error Handling
+
+```typescript
+const stats = await getStats();
+
+if (stats === null) {
+  console.error('Unable to load statistics - check console for details');
+  // Handle error case - data source unavailable
+}
+```
+
+<Warning>
+  This function returns `null` (not an empty object) when:
+  - The GeoJSON file is missing or inaccessible
+  - The HTTP request fails (non-200 status)
+  - An error occurs during processing
+  
+  Always check for `null` before accessing properties.
+</Warning>
+
+---
+
+## Data Format
+
+The service expects GeoJSON data with the following feature properties:
+
+```json
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "nombre": "Centro Cultural Example",
+        "actividad_tipo": "Centro Cultural",
+        "municipio_nombre": "Santa Cruz de Tenerife",
+        "telefono": "922 123 456"
+      },
+      "geometry": { ... }
+    }
+  ]
+}
+```
+
+## Implementation Notes
+
+<AccordionGroup>
+  <Accordion title="Performance Considerations">
+    - Data is fetched fresh on each function call (no caching)
+    - Full dataset is loaded and processed for every search
+    - Consider implementing caching for production use
+    - Search algorithm is O(n*m) where n=features, m=keywords
+  </Accordion>
+  
+  <Accordion title="Scoring System">
+    The relevance score combines:
+    - Exact keyword matches (case-insensitive)
+    - Position weighting (name matches score higher)
+    - Minimum keyword length of 3 characters
+    - Random bonus to vary results on repeated searches
+    - Threshold filtering (score > 1)
+  </Accordion>
+  
+  <Accordion title="Type Normalization">
+    The service normalizes center types in two ways:
+    1. **Name-based detection**: Overrides category for specific keywords
+    2. **Fallback**: Uses `actividad_tipo` from dataset
+    
+    Priority: Name patterns > actividad_tipo > 'Centro'
+  </Accordion>
+</AccordionGroup>
+
+## Related
+
+- [GeminiService API](/api/services/gemini-service) - AI-powered search and chat
+- [Backend API - Chat](/api/backend/chat) - AI response generation
+- [Backend API - Keywords](/api/backend/keywords) - Keyword extraction

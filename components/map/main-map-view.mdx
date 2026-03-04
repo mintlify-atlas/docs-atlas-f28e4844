@@ -1,0 +1,131 @@
+---
+title: MainMapView
+description: Interactive map container component that displays markers, clusters, and layers using Leaflet and React Leaflet
+---
+
+## Overview
+
+The `MainMapView` component is the core map rendering component for GeoLearn Tenerife. It provides an interactive Leaflet map with marker clustering, multiple tile layer support (satellite and street view), user location tracking, and accessible keyboard navigation.
+
+## Key Features
+
+- **Interactive Map**: Centered on Tenerife with zoom and pan controls
+- **Marker Clustering**: Automatically groups nearby markers using `react-leaflet-cluster`
+- **Dual Tile Layers**: Switch between OpenStreetMap and satellite imagery
+- **User Location**: Display and track the user's current location
+- **Accessibility**: Screen-reader friendly with keyboard navigation support
+- **Custom Icons**: Dynamic marker icons based on activity type and selection state
+- **Bounded Area**: Restricts map view to Tenerife region
+
+## Props
+
+<ParamField path="mapRef" type="React.MutableRefObject<L.Map | null>" required>
+  Ref object to access the Leaflet map instance for programmatic control
+</ParamField>
+
+<ParamField path="isSatellite" type="boolean" required>
+  Toggle between satellite imagery and street map tile layers
+</ParamField>
+
+<ParamField path="userLocation" type="[number, number] | null" required>
+  User's current location as [latitude, longitude] coordinates, or null if not available
+</ParamField>
+
+<ParamField path="activeLayer" type="string" required>
+  Active filter layer identifier (e.g., "biblioteca", "museo", "cultural", "favoritos")
+</ParamField>
+
+<ParamField path="activityFilter" type="string | null" required>
+  Current activity type filter applied to the map markers
+</ParamField>
+
+<ParamField path="filteredFeatures" type="GeoJsonFeature[]" required>
+  Array of GeoJSON features to display as markers on the map
+</ParamField>
+
+<ParamField path="selectedItemName" type="string | null" required>
+  Name of the currently selected marker/place for highlighting
+</ParamField>
+
+<ParamField path="onBackgroundClick" type="() => void" required>
+  Callback function triggered when the map background is clicked
+</ParamField>
+
+<ParamField path="onMarkerClick" type="(feature: GeoJsonFeature) => void" required>
+  Callback function triggered when a marker is clicked, receives the feature data
+</ParamField>
+
+## Usage Example
+
+```tsx
+import React, { useRef, useState } from 'react';
+import MainMapView from './components/map/MainMapView';
+import type { GeoJsonFeature } from './components/map/utils/mapTypes';
+
+function MapContainer() {
+  const mapRef = useRef<L.Map | null>(null);
+  const [isSatellite, setIsSatellite] = useState(false);
+  const [userLocation, setUserLocation] = useState<[number, number] | null>(null);
+  const [activeLayer, setActiveLayer] = useState('otros');
+  const [filteredFeatures, setFilteredFeatures] = useState<GeoJsonFeature[]>([]);
+  const [selectedItem, setSelectedItem] = useState<string | null>(null);
+
+  const handleMarkerClick = (feature: GeoJsonFeature) => {
+    setSelectedItem(feature.properties.nombre);
+    console.log('Marker clicked:', feature.properties.nombre);
+  };
+
+  const handleBackgroundClick = () => {
+    setSelectedItem(null);
+  };
+
+  return (
+    <MainMapView
+      mapRef={mapRef}
+      isSatellite={isSatellite}
+      userLocation={userLocation}
+      activeLayer={activeLayer}
+      activityFilter={null}
+      filteredFeatures={filteredFeatures}
+      selectedItemName={selectedItem}
+      onBackgroundClick={handleBackgroundClick}
+      onMarkerClick={handleMarkerClick}
+    />
+  );
+}
+```
+
+## Map Configuration
+
+The component is pre-configured with:
+
+- **Center**: `[28.2915, -16.6291]` (Tenerife)
+- **Initial Zoom**: `11`
+- **Min Zoom**: `10`
+- **Max Bounds**: `[[27.95, -16.95], [28.65, -16.05]]`
+- **Clustering Radius**: `50px`
+- **Disable Clustering Zoom**: `18`
+
+## Accessibility Features
+
+The component includes several accessibility enhancements:
+
+- **Screen-reader controls**: Hidden buttons for zoom and pan operations
+- **Keyboard navigation**: Full keyboard support for map interaction
+- **ARIA labels**: Cluster markers include descriptive aria-labels
+- **Focus management**: Proper focus handling for interactive elements
+
+## Tile Layer Sources
+
+- **Street Map**: OpenStreetMap tiles
+- **Satellite**: ArcGIS World Imagery tiles
+
+## Related Components
+
+- [InfoPanel](/components/map/info-panel) - Displays detailed information about selected markers
+- [LayerSelector](/components/map/layer-selector) - Controls which layer is active
+- [MapSearch](/components/map/map-search) - Search functionality for finding locations
+
+## Source
+
+View the component source code at `src/components/map/MainMapView.tsx:82`

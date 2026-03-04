@@ -1,0 +1,107 @@
+---
+title: "GeoJSON Data Structure"
+description: "GeoJSON FeatureCollection schema for educational and cultural centers in Tenerife"
+---
+
+## Overview
+
+The GeoLearn Tenerife application uses a GeoJSON FeatureCollection to store and display educational and cultural centers across the island. The data is loaded from a static JSON file at `/data/centros-educativos-y-culturales.geojson`.
+
+## Data Structure
+
+The root object is a GeoJSON `FeatureCollection` containing an array of `Feature` objects.
+
+<ResponseField name="type" type="string" required>
+  Always set to `"FeatureCollection"`
+</ResponseField>
+
+<ResponseField name="features" type="array" required>
+  Array of GeoJSON Feature objects, each representing a single educational or cultural center
+</ResponseField>
+
+## Feature Schema
+
+Each feature in the collection follows this structure:
+
+<ResponseField name="type" type="string" required>
+  Always set to `"Feature"`
+</ResponseField>
+
+<ResponseField name="geometry" type="object" required>
+  GeoJSON Point geometry containing the location coordinates
+  
+  <ResponseField name="type" type="string" required>
+    Always set to `"Point"`
+  </ResponseField>
+  
+  <ResponseField name="coordinates" type="[number, number]" required>
+    Array with longitude (index 0) and latitude (index 1) in WGS84 format
+  </ResponseField>
+</ResponseField>
+
+<ResponseField name="properties" type="object" required>
+  Object containing all metadata about the center. See [Center Properties](/api/data/center-properties) for detailed field documentation.
+</ResponseField>
+
+## Example Structure
+
+```json
+{
+  "type": "FeatureCollection",
+  "features": [
+    {
+      "type": "Feature",
+      "geometry": {
+        "type": "Point",
+        "coordinates": [-16.54031, 28.04342]
+      },
+      "properties": {
+        "actividad_tipo": "enseñanza especializada",
+        "nombre": "30 Nudos Kite School",
+        "tipo_via_codigo": "PS",
+        "tipo_via_descripcion": "Paseo",
+        "direccion_nombre_via": "Nuestra Señora Mercedes de Roja",
+        "direccion_numero": "24",
+        "direccion_codigo_postal": 38612,
+        "municipio_codigo": 38017,
+        "municipio_nombre": "Granadilla de Abona",
+        "web": "www.30nudos.com",
+        "email": "info@30nudos.com",
+        "telefono": 922178905
+      }
+    }
+  ]
+}
+```
+
+## Loading the Data
+
+The GeoJSON data is loaded at runtime using a fetch request:
+
+```typescript
+const res = await fetch('/data/centros-educativos-y-culturales.geojson');
+const geoJsonData = await res.json();
+const features = geoJsonData.features || [];
+```
+
+This occurs in the `useTenerifeMapController` hook at `src/components/map/utils/useTenerifeMapController.ts:219-231`.
+
+## Coordinate System
+
+All coordinates use the WGS84 datum (EPSG:4326), which is the standard for GeoJSON:
+- Longitude: -16.2 to -17.0 (western values for Tenerife)
+- Latitude: 28.0 to 28.6 (northern values for Tenerife)
+
+<Note>
+  Coordinates are stored as `[longitude, latitude]` in the GeoJSON geometry, but the application typically works with `[latitude, longitude]` in Leaflet map operations.
+</Note>
+
+## Data Source
+
+The data represents real educational and cultural centers in Tenerife, including:
+- Museums (museos)
+- Theaters and auditoriums (teatros, auditorios)
+- Libraries (bibliotecas)
+- Cultural centers (centros culturales)
+- Specialized education centers (enseñanza especializada)
+- And other educational/cultural facilities
