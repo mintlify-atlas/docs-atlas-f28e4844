@@ -1,0 +1,136 @@
+{
+  "projectType": "frontend",
+  "projectName": "GeoLearn Tenerife",
+  "projectDescription": "An interactive mobile application showcasing educational and cultural centers across Tenerife with interactive maps, AI-powered search, and public transport accessibility.",
+  "theme": "palm",
+  "primaryColor": "#3b82f6",
+  "lightColor": null,
+  "darkColor": null,
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Overview",
+            "pages": [
+              "introduction",
+              "features"
+            ]
+          },
+          {
+            "group": "Getting Started",
+            "pages": [
+              "getting-started/installation",
+              "getting-started/development",
+              "getting-started/building"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/interactive-map",
+              "features/learnbot-assistant",
+              "features/data-dashboard",
+              "features/accessibility"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/mobile-build",
+              "deployment/configuration"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Components",
+        "groups": [
+          {
+            "group": "Map Components",
+            "pages": [
+              "components/map/main-map-view",
+              "components/map/info-panel",
+              "components/map/layer-selector",
+              "components/map/map-search"
+            ]
+          },
+          {
+            "group": "Dashboard Components",
+            "pages": [
+              "components/dashboard/stat-cards",
+              "components/dashboard/charts",
+              "components/dashboard/center-table"
+            ]
+          },
+          {
+            "group": "Home Components",
+            "pages": [
+              "components/home/chatbot",
+              "components/home/category-grid",
+              "components/home/search-form"
+            ]
+          },
+          {
+            "group": "Common Components",
+            "pages": [
+              "components/common/custom-select",
+              "components/common/lazy-image"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Services",
+            "pages": [
+              "api/services/data-service",
+              "api/services/gemini-service"
+            ]
+          },
+          {
+            "group": "Data Structures",
+            "pages": [
+              "api/data/geojson-schema",
+              "api/data/center-properties"
+            ]
+          },
+          {
+            "group": "Utilities",
+            "pages": [
+              "api/utils/map-logic",
+              "api/utils/hooks"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Interactive Leaflet map with educational and cultural center markers",
+    "LearnBot AI assistant powered by Google Gemini for intelligent location discovery",
+    "Comprehensive analytics dashboard with charts and statistics using Recharts",
+    "Public transport integration showing bus and tram stop accessibility",
+    "Geolocation services for finding nearby centers",
+    "Municipality and activity type filtering with advanced search",
+    "Cross-platform mobile support via Capacitor (iOS/Android)",
+    "Accessibility-focused design with ARIA labels and semantic HTML"
+  ],
+  "publicApiSurface": [
+    "getSearchKeywords(userQuery: string): Promise<string[]>",
+    "getAiResponse(userQuery: string, contextData: any[]): Promise<string>",
+    "findRelevantData(keywords: string[]): Promise<any[]>",
+    "useTenerifeMapController(mapRef: RefObject<L.Map>)",
+    "getMarkerColor(activityType: string, name: string): string",
+    "MainMapView component",
+    "InfoPanel component",
+    "LayerSelector component",
+    "ChatBot component",
+    "Dashboard component",
+    "StatCards component",
+    "DashboardCharts component"
+  ]
+}
