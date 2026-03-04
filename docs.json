@@ -119,7 +119,9 @@
             "group": "Utilities",
             "pages": [
               "api/utils/map-logic",
-              "api/utils/hooks"
+              "api/utils/hooks",
+              "api/utils/text-utilities",
+              "api/utils/geolocation"
             ]
           }
         ]

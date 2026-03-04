@@ -1,0 +1,228 @@
+---
+title: "Text Utilities"
+description: "Text formatting and activity type normalization utilities"
+---
+
+## Overview
+
+The `Textutils.ts` module provides text formatting functions and comprehensive activity type normalization for the search and filtering system. It ensures consistent display of center names and enables flexible search queries by mapping various user inputs to standardized activity types.
+
+**Location:** `src/utils/Textutils.ts`
+
+## Constants
+
+### ACTIVIDAD_COLORS
+
+```typescript
+export const ACTIVIDAD_COLORS: Record<string, string>
+```
+
+A mapping of activity types to their corresponding color codes used throughout the application for visual consistency.
+
+**Key colors include:**
+- Museums and Art Galleries: `#E53935` (red)
+- Libraries and Play Centers: `#43A047` (green)
+- Universities: `#00897B` (teal)
+- Secondary Education: `#039BE5` (blue)
+- Cultural Centers: `#8E24AA` (purple)
+- Default: `#1a73e8` (blue)
+
+**Defined at:** `Textutils.ts:1-21`
+
+---
+
+### KNOWN_NORMALIZED_TYPES
+
+```typescript
+export const KNOWN_NORMALIZED_TYPES: Set<string>
+```
+
+A set of all recognized normalized activity type strings. Used for validation and ensuring consistency across the application.
+
+**Defined at:** `Textutils.ts:42-61`
+
+## Functions
+
+### formatTitleCase
+
+```typescript
+export const formatTitleCase = (str: string): string
+```
+
+Converts a string to title case following Spanish grammar rules, with special handling for conjunctions and prepositions.
+
+<ParamField path="str" type="string" required>
+  Input string to format
+</ParamField>
+
+**Returns:** Formatted string in title case
+
+**Behavior:**
+- Capitalizes first letter of each word
+- Keeps Spanish articles and prepositions lowercase (de, del, la, los, las, y, en, a, para, con)
+- Special cases for common activity types with correct formatting
+- Always capitalizes the first word regardless of exceptions
+
+**Example:**
+
+```typescript
+formatTitleCase('biblioteca y ludoteca')
+// Returns: "Biblioteca y Ludoteca"
+
+formatTitleCase('centro cultural de arte')
+// Returns: "Centro Cultural de Arte"
+
+formatTitleCase('museos salas de arte')
+// Returns: "Museos y Salas de Arte"
+```
+
+**Defined at:** `Textutils.ts:23-40`
+
+---
+
+### normalizeActivityQuery
+
+```typescript
+export const normalizeActivityQuery = (text: string): string
+```
+
+Normalizes user search queries into standardized activity type strings. This is the core function enabling flexible natural language search for educational and cultural centers.
+
+<ParamField path="text" type="string" required>
+  User search query or activity description
+</ParamField>
+
+**Returns:** Normalized activity type string, or original text if no match found
+
+**Supported Activity Types:**
+
+The function recognizes and normalizes queries for 18 different activity categories:
+
+#### Cultural Centers
+- Detects: "museo", "museos", "sala de arte", "galería", "exposición", "pinacoteca"
+- Returns: `"museos salas de arte"`
+
+#### Cultural Centers
+- Detects: "centro cultural", "casa de la cultura", "espacio cultural", "centro cívico", "ateneo"
+- Returns: `"centro cultural"`
+
+#### Cultural Associations
+- Detects: "asociacion cultural", "colectivo cultural", "fundación cultural"
+- Returns: `"asociacion cultural"`
+
+#### Libraries and Play Centers
+- Detects: "biblioteca", "ludoteca", "mediateca", "hemeroteca", "sala de lectura"
+- Returns: `"biblioteca ludoteca"`
+
+#### Nurseries and Daycare
+- Detects: "guarderia", "escuela infantil", "centro infantil", "0-3", "primera infancia"
+- Returns: `"guarderias centros infantiles"`
+
+#### Adult Education
+- Detects: "adultos", "educación de adultos", "EPA", "formación para adultos", "educación permanente"
+- Returns: `"enseñanza adultos"`
+
+#### Professional Training
+- Detects: "formacion profesional", "FP", "ciclo formativo", "grado medio", "grado superior", "CFGM", "CFGS"
+- Returns: `"enseñanza profesional"`
+
+#### Universities
+- Detects: "universidad", "universitaria", "facultad", "campus", "escuela superior", "ETS", "máster", "doctorado"
+- Returns: `"enseñanza universitaria"`
+
+#### Language Schools
+- Detects: "idiomas", "EOI", "inglés", "francés", "alemán", "lengua extranjera", "bilingüe"
+- Returns: `"enseñanza idiomas"`
+
+#### Primary and Infant Education
+- Detects: "infantil y primaria", "colegio", "CEIP", "primaria", "escuela primaria"
+- Returns: `"enseñanza infantil y primaria"`
+
+#### Infant Education
+- Detects: "educación infantil", "infantil", "parvulario", "preescolar", "3 a 6"
+- Returns: `"enseñanza infantil"`
+
+#### Secondary Education
+- Detects: "secundaria", "ESO", "bachillerato", "instituto", "BUP", "COU", "selectividad"
+- Returns: `"enseñanza secundaria"`
+
+#### Compulsory Education
+- Detects: "enseñanza obligatoria", "educación obligatoria", "etapa obligatoria"
+- Returns: `"enseñanza obligatoria"`
+
+#### Special Education
+- Detects: "educación especial", "NEAE", "NEE", "necesidades educativas especiales", "discapacidad", "autismo"
+- Returns: `"enseñanza especial"`
+
+#### Specialized Education
+- Detects: "enseñanza musical", "conservatorio", "danza", "música", "artes escénicas", "artes plásticas", "teatro"
+- Returns: `"enseñanza especializada"`
+
+#### Distance Learning
+- Detects: "a distancia", "online", "teleformacion", "e-learning", "UNED", "semipresencial"
+- Returns: `"enseñanza a distancia"`
+
+#### Teacher Training
+- Detects: "formación del profesorado", "profesorado", "maestros", "docentes", "CEP", "magisterio"
+- Returns: `"enseñanza profesorado"`
+
+#### Educational Residences
+- Detects: "residencia educativa", "residencia de estudiantes", "colegio mayor", "internado"
+- Returns: `"residencia educativa"`
+
+**Example:**
+
+```typescript
+normalizeActivityQuery('quiero ir a un museo')
+// Returns: "museos salas de arte"
+
+normalizeActivityQuery('bibliotecas cerca de mí')
+// Returns: "biblioteca ludoteca"
+
+normalizeActivityQuery('colegios de primaria')
+// Returns: "enseñanza infantil y primaria"
+
+normalizeActivityQuery('centros de FP')
+// Returns: "enseñanza profesional"
+
+normalizeActivityQuery('universidad de ingeniería')
+// Returns: "enseñanza universitaria"
+```
+
+**Algorithm:**
+1. Converts input to lowercase and trims whitespace
+2. Checks against pattern lists for each activity type (in priority order)
+3. Returns the first matching normalized type
+4. If no match found, returns the original text unchanged
+
+**Priority:** Categories are checked in a specific order to handle overlapping terms correctly. For example, "infantil y primaria" is checked before generic "infantil" to ensure accurate categorization.
+
+**Defined at:** `Textutils.ts:63-453`
+
+## Usage Example
+
+```typescript
+import { 
+  formatTitleCase, 
+  normalizeActivityQuery, 
+  ACTIVIDAD_COLORS 
+} from '@/utils/Textutils';
+
+// Format display text
+const displayName = formatTitleCase('centro cultural de la laguna');
+// "Centro Cultural de La Laguna"
+
+// Normalize user search query
+const userQuery = "museos de arte";
+const normalized = normalizeActivityQuery(userQuery);
+// "museos salas de arte"
+
+// Get color for activity type
+const color = ACTIVIDAD_COLORS[normalized] || ACTIVIDAD_COLORS.Default;
+// "#E53935"
+```
+
+## Related
+
+- [DataService](/api/services/data-service) - Uses `normalizeActivityQuery` for search functionality
+- [Map Logic Utilities](/api/utils/map-logic) - Uses `ACTIVIDAD_COLORS` for marker styling

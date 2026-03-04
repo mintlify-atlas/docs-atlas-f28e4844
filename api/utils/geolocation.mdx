@@ -1,0 +1,147 @@
+---
+title: "Geolocation Utilities"
+description: "Geographic boundary validation for Tenerife island"
+---
+
+## Overview
+
+The `GeolocationUtils.ts` module provides utilities for validating geographic coordinates to ensure they fall within the boundaries of Tenerife island. This is used to validate user locations and prevent displaying out-of-bounds map data.
+
+**Location:** `src/utils/GeolocationUtils.ts`
+
+## Constants
+
+### TENERIFE_BOUNDS
+
+```typescript
+export const TENERIFE_BOUNDS = {
+  minLat: 27.95,
+  maxLat: 28.65,
+  minLng: -16.95,
+  maxLng: -16.05,
+}
+```
+
+Geographic bounding box defining the extent of Tenerife island in decimal degrees (WGS84 coordinate system).
+
+**Boundaries:**
+- **Latitude range:** 27.95°N to 28.65°N (approximately 78 km north-south)
+- **Longitude range:** -16.95°W to -16.05°W (approximately 72 km east-west)
+
+These bounds encompass the entire island of Tenerife with a small buffer zone.
+
+**Coordinate System:** WGS84 (World Geodetic System 1984) - the standard used by GPS
+
+**Defined at:** `GeolocationUtils.ts:1-6`
+
+## Functions
+
+### isLocationInTenerife
+
+```typescript
+export const isLocationInTenerife = (
+  lat: number, 
+  lng: number
+): boolean
+```
+
+Checks whether a given latitude and longitude coordinate falls within the boundaries of Tenerife island.
+
+<ParamField path="lat" type="number" required>
+  Latitude in decimal degrees (WGS84)
+</ParamField>
+
+<ParamField path="lng" type="number" required>
+  Longitude in decimal degrees (WGS84)
+</ParamField>
+
+**Returns:** `true` if the coordinates are within Tenerife's boundaries, `false` otherwise
+
+**Algorithm:**
+The function performs a simple rectangular bounds check:
+```
+lat >= 27.95 AND lat <= 28.65 AND lng >= -16.95 AND lng <= -16.05
+```
+
+**Example:**
+
+```typescript
+import { isLocationInTenerife } from '@/utils/GeolocationUtils';
+
+// Santa Cruz de Tenerife (capital city)
+isLocationInTenerife(28.4636, -16.2518);
+// Returns: true
+
+// Teide volcano summit
+isLocationInTenerife(28.2722, -16.6431);
+// Returns: true
+
+// Gran Canaria (neighboring island)
+isLocationInTenerife(27.9202, -15.5474);
+// Returns: false
+
+// Madrid, Spain (mainland)
+isLocationInTenerife(40.4168, -3.7038);
+// Returns: false
+```
+
+**Use Cases:**
+- Validating user's GPS location before showing it on the map
+- Filtering out invalid or erroneous geolocation data
+- Preventing the map from panning to locations outside Tenerife
+- Detecting when a user is attempting to use the app from outside the island
+
+**Defined at:** `GeolocationUtils.ts:8-15`
+
+## Usage Example
+
+```typescript
+import { 
+  isLocationInTenerife, 
+  TENERIFE_BOUNDS 
+} from '@/utils/GeolocationUtils';
+
+// Validate user location before displaying
+async function handleGeolocation() {
+  const position = await Geolocation.getCurrentPosition();
+  const { latitude, longitude } = position.coords;
+  
+  if (isLocationInTenerife(latitude, longitude)) {
+    // User is in Tenerife - show location on map
+    setUserLocation([latitude, longitude]);
+    mapRef.current?.flyTo([latitude, longitude], 14);
+  } else {
+    // User is outside Tenerife
+    showNotification('Tu ubicación está fuera de Tenerife');
+    // Still center map on Tenerife
+    const centerLat = (TENERIFE_BOUNDS.minLat + TENERIFE_BOUNDS.maxLat) / 2;
+    const centerLng = (TENERIFE_BOUNDS.minLng + TENERIFE_BOUNDS.maxLng) / 2;
+    mapRef.current?.setView([centerLat, centerLng], 10);
+  }
+}
+```
+
+## Implementation Notes
+
+### Performance
+The function is extremely fast (O(1) complexity) as it only performs four simple comparison operations. There is no computational overhead for using this validation.
+
+### Accuracy
+The rectangular bounds are a simplification - Tenerife's actual coastline is irregular. This means:
+- Some ocean areas near the coast may return `true`
+- This is acceptable for the app's use case (user location validation)
+- For precise coastal boundary detection, a polygon-based approach would be needed
+
+### Coordinate Systems
+The function expects WGS84 decimal degrees, which is the standard output from:
+- JavaScript Geolocation API
+- Capacitor Geolocation plugin
+- Leaflet map coordinates
+- GeoJSON geometry coordinates
+
+No coordinate conversion is needed when using data from these sources.
+
+## Related
+
+- [useTenerifeMapController Hook](/api/utils/hooks) - Uses `isLocationInTenerife` to validate user location
+- [GeoJSON Schema](/api/data/geojson-schema) - All center coordinates are within Tenerife bounds
